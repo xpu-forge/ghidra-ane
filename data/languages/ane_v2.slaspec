@@ -1,0 +1,19 @@
+# ============================================================================
+# Apple Neural Engine v2 (A14 / M1) — SLEIGH spec (skeleton)
+#
+# Status: PLACEHOLDER. ANEv2 is the generation introduced on A14 Bionic and
+# carried into the original M1, marketed at ~11 TOPS. The command-buffer
+# microformat is not publicly documented and is presumed (but unverified) to
+# be a close descendant of ANEv1's.
+# ============================================================================
+
+@include "ane_base.sinc"
+
+define token bundle32(32)
+    bundle_lo = (0,31)
+;
+
+:unk_bundle  bundle_lo  is bundle_lo {
+    AneBundleStart();
+    AneBundleEnd();
+}

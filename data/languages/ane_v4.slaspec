@@ -1,0 +1,18 @@
+# ============================================================================
+# Apple Neural Engine v4 (A17 / A18 / M3 / M4) — SLEIGH spec (skeleton)
+#
+# Status: PLACEHOLDER. ANEv4 is the 16-core-class generation shipping on
+# A17 Pro, A18, M3, and M4 (and successors). Apple markets it at ~35–38 TOPS
+# on M4. Command-buffer encoding details remain undisclosed.
+# ============================================================================
+
+@include "ane_base.sinc"
+
+define token bundle32(32)
+    bundle_lo = (0,31)
+;
+
+:unk_bundle  bundle_lo  is bundle_lo {
+    AneBundleStart();
+    AneBundleEnd();
+}

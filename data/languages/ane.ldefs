@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<language_definitions>
+
+  <!--
+    Apple Neural Engine (ANE) language variants.
+
+    The ANE is a proprietary dedicated matrix/convolution accelerator block
+    on Apple Silicon SoCs (introduced on A11 Bionic, present on every A- and
+    M-series chip since). It is NOT the AGX GPU — that target is covered by
+    the sister repo ghidra-applegpu.
+
+    Apple has published essentially no ISA, encoding, or microarchitecture
+    documentation for the ANE. The variants below correspond to publicly
+    observed generations; SLEIGH instruction tables for each are scaffolds
+    (see data/languages/ane_*.slaspec).
+
+    Endianness and word size below reflect Apple Silicon conventions
+    (little-endian, 64-bit address space exposed through Core ML /
+    Espresso). Adjust per generation as encoding evidence accumulates.
+  -->
+
+  <language processor="ANE"
+           endian="little"
+           size="64"
+           variant="v1"
+           version="0.1"
+           slafile="ane_v1.sla"
+           processorspec="ane.pspec"
+           id="ANE:LE:64:v1">
+    <description>Apple Neural Engine v1 (A11/A12/A13)</description>
+    <compiler name="default" spec="ane.cspec" id="default"/>
+  </language>
+
+  <language processor="ANE"
+           endian="little"
+           size="64"
+           variant="v2"
+           version="0.1"
+           slafile="ane_v2.sla"
+           processorspec="ane.pspec"
+           id="ANE:LE:64:v2">
+    <description>Apple Neural Engine v2 (A14, M1)</description>
+    <compiler name="default" spec="ane.cspec" id="default"/>
+  </language>
+
+  <language processor="ANE"
+           endian="little"
+           size="64"
+           variant="v3"
+           version="0.1"
+           slafile="ane_v3.sla"
+           processorspec="ane.pspec"
+           id="ANE:LE:64:v3">
+    <description>Apple Neural Engine v3 (A15, A16, M2)</description>
+    <compiler name="default" spec="ane.cspec" id="default"/>
+  </language>
+
+  <language processor="ANE"
+           endian="little"
+           size="64"
+           variant="v4"
+           version="0.1"
+           slafile="ane_v4.sla"
+           processorspec="ane.pspec"
+           id="ANE:LE:64:v4">
+    <description>Apple Neural Engine v4 (A17/A18, M3/M4; 16+ cores)</description>
+    <compiler name="default" spec="ane.cspec" id="default"/>
+  </language>
+
+</language_definitions>

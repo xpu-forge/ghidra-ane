@@ -1,0 +1,115 @@
+# ============================================================================
+# Apple Neural Engine (ANE) — Base Sleigh definitions
+# (shared across ANEv1/v2/v3/v4 variants)
+#
+# Status: SKELETON. The ANE ISA is proprietary and Apple publishes essentially
+# nothing about its instruction stream. This file defines structural
+# scaffolding (address spaces, register sets, pcodeops for high-level
+# convolution/matmul/pool/activation primitives) so per-generation slaspecs
+# share a common foundation.
+#
+# What is publicly known and informs this scaffold:
+#   - ANE is a dedicated matrix/convolution accelerator block on Apple
+#     Silicon SoCs, separate from the AGX GPU.
+#   - First shipped on A11 Bionic (2017); now part of every A- and M-series
+#     chip.
+#   - It is fed by Apple's Core ML / Espresso framework which lowers neural
+#     network graphs to an opaque IR submitted via the AppleNeuralEngine
+#     and ANEServices kexts on macOS / iOS.
+#   - Programs are command buffers describing layers (conv, matmul, pool,
+#     activation, elementwise) with weight, input, and output buffer
+#     descriptors.
+#
+# Public reverse engineering work this draws on (none of which provides a
+# complete ISA — treat all numeric constants below as PLACEHOLDERS):
+#   - geohot / tinygrad's ANE exploration (poking the H11ANE userspace
+#     interface and ANE driver on macOS).
+#   - Matthijs Hollemans's "neural-engine" GitHub repo and writeups.
+#   - Asahi Linux team's peripheral reversing on ANE-adjacent blocks.
+#
+# What is NOT public:
+#   - Instruction widths and command-buffer microformat
+#   - Opcode space and encoding fields
+#   - Register-file layout and sizes per generation
+#   - Per-core scheduling / synchronization semantics
+#   - Calling convention exposed to Core ML / Espresso
+# ============================================================================
+
+# ----------------------------------------------------------------------------
+# Endianness / alignment
+# ----------------------------------------------------------------------------
+define endian=little;
+define alignment=4;
+
+# ----------------------------------------------------------------------------
+# Address spaces
+# ----------------------------------------------------------------------------
+# global             : code + general data view (default)
+# weight_buffer      : on-chip weight / kernel parameter storage
+# activation_buffer  : on-chip input / output activation tile storage
+define space global             type=ram_space size=8 default;
+define space weight_buffer      type=ram_space size=4;
+define space activation_buffer  type=ram_space size=4;
+define space register           type=ram_space size=4;
+
+# ----------------------------------------------------------------------------
+# Scalar / control registers
+# ----------------------------------------------------------------------------
+define register offset=0x0000 size=8 [
+    pc lr sp sr
+];
+
+# Scalar GPRs s0..s31 (placeholder count — confirm per generation).
+define register offset=0x0040 size=4 [
+    s0  s1  s2  s3  s4  s5  s6  s7
+    s8  s9  s10 s11 s12 s13 s14 s15
+    s16 s17 s18 s19 s20 s21 s22 s23
+    s24 s25 s26 s27 s28 s29 s30 s31
+];
+
+# Predicate / mask registers.
+define register offset=0x0100 size=1 [
+    p0 p1 p2 p3 p4 p5 p6 p7
+];
+
+# ----------------------------------------------------------------------------
+# Vector / lane registers v0..v15 (placeholder width — ANE lane count is
+# generation-dependent and not publicly documented).
+# ----------------------------------------------------------------------------
+define register offset=0x0200 size=32 [
+    v0  v1  v2  v3  v4  v5  v6  v7
+    v8  v9  v10 v11 v12 v13 v14 v15
+];
+
+# ----------------------------------------------------------------------------
+# Convolution / matrix engine accumulators (placeholder — actual MAC tile
+# state is per-engine and probably not directly addressable from the ISA
+# viewpoint; modeling as named accumulators for now).
+# ----------------------------------------------------------------------------
+define register offset=0x0400 size=32 [
+    conv_acc0 conv_acc1 conv_acc2 conv_acc3
+];
+
+# Context register for SLEIGH context tracking.
+define register offset=0x0600 size=4 contextreg;
+
+define context contextreg
+    phase=(0,0) noflow
+;
+
+# ----------------------------------------------------------------------------
+# Pcodeops representing high-level ANE semantics that cannot be modeled
+# inline at this scaffold stage. Per-generation slaspecs should refine these
+# into real constructors as encodings are recovered.
+# ----------------------------------------------------------------------------
+define pcodeop AneBundleStart;    # marks beginning of a command-buffer bundle
+define pcodeop AneBundleEnd;      # marks end of a command-buffer bundle
+define pcodeop AneConv;           # convolution layer primitive
+define pcodeop AneMatMul;         # matrix multiply primitive
+define pcodeop AnePool;           # pooling primitive (max/avg)
+define pcodeop AneActivation;     # activation primitive (ReLU, GELU, etc.)
+define pcodeop AneElementwise;    # elementwise add/mul/etc.
+define pcodeop AneReshape;        # reshape / transpose / permute
+define pcodeop AneDmaDescriptor;  # DMA / buffer descriptor issue
+define pcodeop AneSyncFlag;       # cross-engine / host sync flag
+define pcodeop EspressoIntrinsic; # opaque Core ML / Espresso-level intrinsic

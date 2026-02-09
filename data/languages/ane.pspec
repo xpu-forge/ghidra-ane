@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<processor_spec>
+
+  <programcounter register="pc"/>
+
+  <context_data>
+    <tracked_set space="global">
+      <set name="contextreg" val="0"/>
+    </tracked_set>
+  </context_data>
+
+  <register_data>
+    <!-- Scalar / control registers (TODO: confirm against recovered ANE state).
+         The ANE is driven by command buffers; what is exposed as a "register"
+         from the ISA viewpoint vs. an MMIO descriptor field is not public. -->
+    <register name="pc"  group="Special"/>
+    <register name="lr"  group="Special"/>
+    <register name="sp"  group="Special"/>
+    <register name="sr"  group="Special"/>
+
+    <!-- Predicate / mask registers (placeholder). -->
+    <register name="p0"  group="Predicate"/>
+    <register name="p1"  group="Predicate"/>
+    <register name="p2"  group="Predicate"/>
+    <register name="p3"  group="Predicate"/>
+
+    <!-- Convolution / matrix engine accumulators (placeholder).
+         The ANE is, at its core, a tiled MAC engine with weight, input, and
+         output buffers. Exposed accumulator state is not publicly known. -->
+    <register name="conv_acc0" group="Matrix"/>
+    <register name="conv_acc1" group="Matrix"/>
+  </register_data>
+
+</processor_spec>

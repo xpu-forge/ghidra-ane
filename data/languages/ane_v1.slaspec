@@ -1,0 +1,28 @@
+# ============================================================================
+# Apple Neural Engine v1 (A11 Bionic / A12 / A13) — SLEIGH spec (skeleton)
+#
+# Status: PLACEHOLDER. Compiles to a runnable .sla but decodes nothing
+# meaningful yet. ANEv1 corresponds to the first three generations of the
+# Apple Neural Engine, introduced with A11 in 2017 and refined on A12/A13.
+# The command-buffer microformat is not publicly documented; real
+# instruction tables must be derived from Core ML / Espresso artifacts and
+# recovered binary samples.
+#
+# Public reference points (none provide a complete ISA):
+#   - geohot / tinygrad's ANE exploration on macOS
+#   - Matthijs Hollemans "neural-engine" writeups
+#   - Asahi Linux peripheral reversing
+# ============================================================================
+
+@include "ane_base.sinc"
+
+# Placeholder bundle token. Treat each 4-byte chunk as a "word" and emit an
+# unknown-bundle pcodeop until the real command-buffer layout is recovered.
+define token bundle32(32)
+    bundle_lo = (0,31)
+;
+
+:unk_bundle  bundle_lo  is bundle_lo {
+    AneBundleStart();
+    AneBundleEnd();
+}
