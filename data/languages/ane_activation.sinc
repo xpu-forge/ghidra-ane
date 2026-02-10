@@ -1,0 +1,16 @@
+# ============================================================================
+# Apple Neural Engine — Activation primitives (UNVALIDATED)
+#
+# Hollemans teardown suggests activations are often fused into the preceding
+# MAC primitive via a "fused activation" descriptor field. Standalone
+# activation primitives still exist (observed in `ane_recon` traces) for
+# layers whose MAC fusion was not selected by the compiler.
+#
+# Placeholder opcodes:
+#   0x06 = activation_relu
+#   (Future: GELU, sigmoid, tanh — opcode space TBD)
+# ============================================================================
+
+:relu  DescIdx  is opcode=0x06 & DescIdx & op_flags=0 & reserved=0 {
+    AneActivationReLU(desc_input, desc_output);
+}

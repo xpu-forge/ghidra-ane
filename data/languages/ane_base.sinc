@@ -2,33 +2,34 @@
 # Apple Neural Engine (ANE) — Base Sleigh definitions
 # (shared across ANEv1/v2/v3/v4 variants)
 #
-# Status: SKELETON. The ANE ISA is proprietary and Apple publishes essentially
-# nothing about its instruction stream. This file defines structural
-# scaffolding (address spaces, register sets, pcodeops for high-level
-# convolution/matmul/pool/activation primitives) so per-generation slaspecs
-# share a common foundation.
+# Status: UNVALIDATED SPECULATIVE SCAFFOLD.
+# ----------------------------------------------------------------------------
+# The ANE ISA is proprietary across all four shipping generations. Apple
+# publishes essentially nothing: no opcode tables, no encoding manual, no
+# microarchitecture reference, no compiler IR specification.
 #
-# What is publicly known and informs this scaffold:
-#   - ANE is a dedicated matrix/convolution accelerator block on Apple
-#     Silicon SoCs, separate from the AGX GPU.
-#   - First shipped on A11 Bionic (2017); now part of every A- and M-series
-#     chip.
-#   - It is fed by Apple's Core ML / Espresso framework which lowers neural
-#     network graphs to an opaque IR submitted via the AppleNeuralEngine
-#     and ANEServices kexts on macOS / iOS.
-#   - Programs are command buffers describing layers (conv, matmul, pool,
-#     activation, elementwise) with weight, input, and output buffer
-#     descriptors.
+# Everything below — opcode constants, bundle widths, descriptor field
+# layouts, register file shape, calling convention — is a placeholder
+# derived from public reverse-engineering writeups (chiefly Hollemans's
+# `hollance/neural-engine` and geohot/tinygrad's `extra/accel/ane`). Treat
+# all numeric values as guesses pending a validation oracle (either Apple
+# internal references or a tinygrad-style round-trip RE harness).
 #
-# Public reverse engineering work this draws on (none of which provides a
-# complete ISA — treat all numeric constants below as PLACEHOLDERS):
-#   - geohot / tinygrad's ANE exploration (poking the H11ANE userspace
-#     interface and ANE driver on macOS).
-#   - Matthijs Hollemans's "neural-engine" GitHub repo and writeups.
-#   - Asahi Linux team's peripheral reversing on ANE-adjacent blocks.
+# What public RE work suggests but does NOT confirm:
+#   - ANE programs are command-buffer style: a header that names a layer
+#     primitive (conv, matmul, pool, activation, elementwise, reshape, DMA)
+#     followed by an operation descriptor that points at weight, input, and
+#     output buffer descriptors.
+#   - Descriptors are 64- to 256-byte structures with strongly-typed fields
+#     (shape, stride, dtype, padding mode, activation fused after MAC).
+#   - The dispatch unit is a "bundle" — one or more descriptor-pointing
+#     commands issued together. tinygrad observed bundle headers but did
+#     not publish a byte-exact decode.
+#   - There is no observed branching ISA; control flow is handled by the
+#     CPU-side Core ML / Espresso runtime which composes bundles.
 #
 # What is NOT public:
-#   - Instruction widths and command-buffer microformat
+#   - Instruction / bundle widths and microformat
 #   - Opcode space and encoding fields
 #   - Register-file layout and sizes per generation
 #   - Per-core scheduling / synchronization semantics
@@ -37,19 +38,27 @@
 
 # ----------------------------------------------------------------------------
 # Endianness / alignment
+# Apple Silicon is little-endian. ANE command-buffer entries are assumed
+# 4-byte aligned at minimum based on Hollemans teardown notes.
 # ----------------------------------------------------------------------------
 define endian=little;
 define alignment=4;
 
 # ----------------------------------------------------------------------------
 # Address spaces
-# ----------------------------------------------------------------------------
+#
 # global             : code + general data view (default)
 # weight_buffer      : on-chip weight / kernel parameter storage
 # activation_buffer  : on-chip input / output activation tile storage
+# descriptor_space   : layer / DMA descriptor structures pointed at by
+#                      command-buffer entries (UNVALIDATED: tinygrad notes
+#                      suggest descriptors live in a dedicated SRAM region
+#                      but Apple has not confirmed this).
+# ----------------------------------------------------------------------------
 define space global             type=ram_space size=8 default;
 define space weight_buffer      type=ram_space size=4;
 define space activation_buffer  type=ram_space size=4;
+define space descriptor_space   type=ram_space size=4;
 define space register           type=ram_space size=4;
 
 # ----------------------------------------------------------------------------
@@ -90,6 +99,15 @@ define register offset=0x0400 size=32 [
     conv_acc0 conv_acc1 conv_acc2 conv_acc3
 ];
 
+# ----------------------------------------------------------------------------
+# Descriptor pointer pseudo-registers. ANE layer ops reference descriptor
+# structures by index; we model the live descriptor pointers as named
+# registers so post-analysis can attach typed views (UNVALIDATED).
+# ----------------------------------------------------------------------------
+define register offset=0x0500 size=8 [
+    desc_input desc_weight desc_output desc_aux
+];
+
 # Context register for SLEIGH context tracking.
 define register offset=0x0600 size=4 contextreg;
 
@@ -104,12 +122,80 @@ define context contextreg
 # ----------------------------------------------------------------------------
 define pcodeop AneBundleStart;    # marks beginning of a command-buffer bundle
 define pcodeop AneBundleEnd;      # marks end of a command-buffer bundle
+define pcodeop AneNop;            # explicit no-op / pad slot in command buffer
 define pcodeop AneConv;           # convolution layer primitive
+define pcodeop AneDepthwiseConv;  # depthwise / grouped convolution
 define pcodeop AneMatMul;         # matrix multiply primitive
-define pcodeop AnePool;           # pooling primitive (max/avg)
-define pcodeop AneActivation;     # activation primitive (ReLU, GELU, etc.)
+define pcodeop AnePoolMax;        # max pooling primitive
+define pcodeop AnePoolAvg;        # average pooling primitive
+define pcodeop AneActivationReLU; # ReLU / clipped ReLU activation
+define pcodeop AneActivationGELU; # GELU / approximate-GELU activation
+define pcodeop AneActivation;     # generic activation primitive (other forms)
 define pcodeop AneElementwise;    # elementwise add/mul/etc.
 define pcodeop AneReshape;        # reshape / transpose / permute
-define pcodeop AneDmaDescriptor;  # DMA / buffer descriptor issue
+define pcodeop AneDmaLoad;        # DMA: external memory -> on-chip buffer
+define pcodeop AneDmaStore;       # DMA: on-chip buffer -> external memory
+define pcodeop AneDmaDescriptor;  # DMA / buffer descriptor issue (generic)
 define pcodeop AneSyncFlag;       # cross-engine / host sync flag
+define pcodeop AneSyncWait;       # wait on completion flag
 define pcodeop EspressoIntrinsic; # opaque Core ML / Espresso-level intrinsic
+
+# ----------------------------------------------------------------------------
+# Bundle header token (UNVALIDATED).
+#
+# Hollemans/tinygrad teardown notes are consistent with a 32-bit header per
+# command containing at least:
+#   - opcode (which primitive: conv / matmul / pool / ...)
+#   - bundle flags (start / end / barrier)
+#   - reserved or version bits
+#
+# Real bit boundaries are unknown. Field layout here is a working hypothesis
+# that lets the rest of the topic .sinc files reference symbolic names.
+# ----------------------------------------------------------------------------
+define token bundle_hdr(32)
+    opcode      = (0,7)     # 8-bit primitive opcode (PLACEHOLDER)
+    opcode_lo   = (0,3)     # low nibble of opcode (M1 set lives in 0x00..0x0F)
+    opcode_hi   = (4,7)     # high nibble — when nonzero the bundle is unrecognized
+    op_flags    = (8,15)    # 8-bit flag byte (bundle_start / bundle_end / barrier)
+    reserved    = (16,23)   # reserved / version
+    desc_idx    = (24,31)   # descriptor table index (PLACEHOLDER)
+;
+
+# Display attaches for op_flags (UNVALIDATED bit choices).
+attach names op_flags [
+    "" ".bs" ".be" ".bs.be" ".bar" ".bs.bar" ".be.bar" ".bs.be.bar"
+    ".sync" ".bs.sync" ".be.sync" ".sync.bar" ".alt" ".alt.bs" ".alt.be" ".alt.bar"
+    "" "" "" "" "" "" "" ""
+    "" "" "" "" "" "" "" ""
+    "" "" "" "" "" "" "" ""
+    "" "" "" "" "" "" "" ""
+    "" "" "" "" "" "" "" ""
+    "" "" "" "" "" "" "" ""
+    "" "" "" "" "" "" "" ""
+    "" "" "" "" "" "" "" ""
+    "" "" "" "" "" "" "" ""
+    "" "" "" "" "" "" "" ""
+    "" "" "" "" "" "" "" ""
+    "" "" "" "" "" "" "" ""
+    "" "" "" "" "" "" "" ""
+    "" "" "" "" "" "" "" ""
+    "" "" "" "" "" "" "" ""
+    "" "" "" "" "" "" "" ""
+    "" "" "" "" "" "" "" ""
+    "" "" "" "" "" "" "" ""
+    "" "" "" "" "" "" "" ""
+    "" "" "" "" "" "" "" ""
+    "" "" "" "" "" "" "" ""
+    "" "" "" "" "" "" "" ""
+    "" "" "" "" "" "" "" ""
+    "" "" "" "" "" "" "" ""
+    "" "" "" "" "" "" "" ""
+    "" "" "" "" "" "" "" ""
+    "" "" "" "" "" "" "" ""
+    "" "" "" "" "" "" "" ""
+    "" "" "" "" "" "" "" ""
+    "" "" "" "" "" "" "" ""
+];
+
+# DescIdx display: emit "[N]" so disassembly reads as "op [N]".
+DescIdx: "["^desc_idx^"]" is desc_idx { }

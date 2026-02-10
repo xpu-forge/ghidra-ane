@@ -1,0 +1,20 @@
+# ============================================================================
+# Apple Neural Engine — DMA primitives (UNVALIDATED)
+#
+# The ANE has dedicated DMA paths for staging weights into the on-chip
+# weight buffer and writing activations back to system RAM. Hollemans and
+# tinygrad both reference these descriptors but neither published a
+# byte-exact decode.
+#
+# Placeholder opcodes:
+#   0x09 = dma_load   (external -> on-chip)
+#   0x0A = dma_store  (on-chip -> external)
+# ============================================================================
+
+:dma_load  DescIdx  is opcode=0x09 & DescIdx & op_flags=0 & reserved=0 {
+    AneDmaLoad(desc_aux);
+}
+
+:dma_store  DescIdx  is opcode=0x0A & DescIdx & op_flags=0 & reserved=0 {
+    AneDmaStore(desc_aux);
+}

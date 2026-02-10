@@ -1,17 +1,19 @@
 # ============================================================================
-# Apple Neural Engine v3 (A15 / A16 / M2) — SLEIGH spec (skeleton)
+# Apple Neural Engine v3 (A15 / A16 / M2) — SLEIGH spec
 #
-# Status: PLACEHOLDER. ANEv3 is the generation shipping on A15/A16 and the
-# M2 family, marketed at ~15.8–17 TOPS. Encoding details are not public.
+# Status: UNVALIDATED SPECULATIVE M1. ANEv3 is the generation shipping on
+# A15/A16 and the M2 family, marketed at ~15.8–17 TOPS. Encoding details
+# are not public. M1 reuses the v1/v2 topic set; refine here when ANEv3
+# descriptor format diverges.
 # ============================================================================
 
 @include "ane_base.sinc"
-
-define token bundle32(32)
-    bundle_lo = (0,31)
-;
-
-:unk_bundle  bundle_lo  is bundle_lo {
-    AneBundleStart();
-    AneBundleEnd();
-}
+@include "ane_descriptor.sinc"
+@include "ane_flow.sinc"
+@include "ane_conv.sinc"
+@include "ane_matmul.sinc"
+@include "ane_pool.sinc"
+@include "ane_activation.sinc"
+@include "ane_elementwise.sinc"
+@include "ane_dma.sinc"
+@include "ane_misc.sinc"

@@ -1,0 +1,21 @@
+# ============================================================================
+# Apple Neural Engine — Operation Descriptor scaffolding (UNVALIDATED)
+#
+# All ANE primitives appear to take their real arguments (input shape, weight
+# pointer, output stride, fused activation, padding mode, ...) from a layer
+# descriptor that the command-buffer entry merely indexes. The descriptor
+# layout is not public.
+#
+# This file declares the pcodeops and helper subtables that the topic .sinc
+# files (conv, matmul, pool, ...) reuse to bind descriptor indices to the
+# AneDescriptor pseudo-registers.
+#
+# Placeholder behavior:
+#   - DescIdx (defined in ane_base.sinc) emits the raw 8-bit table index.
+#   - DescLoad helper pcodeops are stubs; once a descriptor format is RE'd,
+#     real loads (offset->shape, offset->dtype, etc.) replace them.
+# ============================================================================
+
+define pcodeop AneDescriptorLoad;    # synthetic: pulls descriptor[desc_idx] into desc_input/weight/output
+define pcodeop AneDescriptorStore;   # synthetic: write-back path
+define pcodeop AneDescriptorValidate; # synthetic: lookup-table bounds check

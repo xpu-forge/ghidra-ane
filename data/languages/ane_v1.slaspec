@@ -1,28 +1,24 @@
 # ============================================================================
-# Apple Neural Engine v1 (A11 Bionic / A12 / A13) — SLEIGH spec (skeleton)
+# Apple Neural Engine v1 (A11 Bionic / A12 / A13) — SLEIGH spec
 #
-# Status: PLACEHOLDER. Compiles to a runnable .sla but decodes nothing
-# meaningful yet. ANEv1 corresponds to the first three generations of the
-# Apple Neural Engine, introduced with A11 in 2017 and refined on A12/A13.
-# The command-buffer microformat is not publicly documented; real
-# instruction tables must be derived from Core ML / Espresso artifacts and
-# recovered binary samples.
+# Status: UNVALIDATED SPECULATIVE M1. Constructors below describe a
+# speculative 32-bit command-buffer header with opcodes 0x00..0x0F bound to
+# bundle / descriptor / conv / matmul / pool / activation / DMA primitives.
+# Every opcode is a guess — no public reference disassembler exists for ANE.
 #
 # Public reference points (none provide a complete ISA):
-#   - geohot / tinygrad's ANE exploration on macOS
+#   - geohot / tinygrad's ANE exploration (extra/accel/ane)
 #   - Matthijs Hollemans "neural-engine" writeups
 #   - Asahi Linux peripheral reversing
 # ============================================================================
 
 @include "ane_base.sinc"
-
-# Placeholder bundle token. Treat each 4-byte chunk as a "word" and emit an
-# unknown-bundle pcodeop until the real command-buffer layout is recovered.
-define token bundle32(32)
-    bundle_lo = (0,31)
-;
-
-:unk_bundle  bundle_lo  is bundle_lo {
-    AneBundleStart();
-    AneBundleEnd();
-}
+@include "ane_descriptor.sinc"
+@include "ane_flow.sinc"
+@include "ane_conv.sinc"
+@include "ane_matmul.sinc"
+@include "ane_pool.sinc"
+@include "ane_activation.sinc"
+@include "ane_elementwise.sinc"
+@include "ane_dma.sinc"
+@include "ane_misc.sinc"

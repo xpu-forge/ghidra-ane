@@ -1,0 +1,24 @@
+# ============================================================================
+# Apple Neural Engine — Convolution primitives (UNVALIDATED)
+#
+# Constructors here model a 32-bit command-buffer header that selects a
+# convolution layer descriptor by index. Opcode values are placeholders
+# matched roughly to the order Hollemans lists in his teardown notes
+# (conv2d immediately follows "no-op" and bundle markers). No reference
+# disassembler exists, so these numbers WILL change once a validation
+# oracle becomes available.
+#
+# Placeholder opcodes used in this file:
+#   0x03 = conv2d_descriptor
+#   0x04 = depthwise_conv
+# ============================================================================
+
+# Standard 2D convolution.
+:conv2d  DescIdx  is opcode=0x03 & DescIdx & op_flags=0 & reserved=0 {
+    AneConv(desc_input, desc_weight, desc_output);
+}
+
+# Depthwise / grouped convolution variant.
+:dconv2d DescIdx  is opcode=0x04 & DescIdx & op_flags=0 & reserved=0 {
+    AneDepthwiseConv(desc_input, desc_weight, desc_output);
+}

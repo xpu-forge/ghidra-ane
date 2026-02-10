@@ -1,0 +1,11 @@
+opcode_hex,opcode_dec,mnemonic,category,operands,description,source
+0x00,0,nop,flow,none,Speculative no-op / pad slot,UNVALIDATED-hollance
+0x01,1,bundle_start,flow,desc_idx,Speculative bundle-start marker,UNVALIDATED-tinygrad
+0x02,2,bundle_end,flow,desc_idx,Speculative bundle-end marker,UNVALIDATED-tinygrad
+0x03,3,conv2d,conv,desc_idx,Speculative 2D convolution descriptor reference,UNVALIDATED-hollance
+0x04,4,dconv2d,conv,desc_idx,Speculative depthwise / grouped convolution,UNVALIDATED-hollance
+0x05,5,matmul,matmul,desc_idx,Speculative matrix multiply descriptor reference,UNVALIDATED-tinygrad
+0x06,6,relu,activation,desc_idx,Speculative ReLU activation descriptor reference,UNVALIDATED-hollance
+0x07,7,pool_max,pool,desc_idx,Speculative max-pool descriptor reference,UNVALIDATED-hollance
+0x09,9,dma_load,dma,desc_idx,Speculative DMA load (external -> on-chip),UNVALIDATED-tinygrad
+0x0A,10,dma_store,dma,desc_idx,Speculative DMA store (on-chip -> external),UNVALIDATED-tinygrad

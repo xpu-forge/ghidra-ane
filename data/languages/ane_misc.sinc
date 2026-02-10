@@ -1,0 +1,26 @@
+# ============================================================================
+# Apple Neural Engine — Misc / catch-all primitives (UNVALIDATED)
+#
+# Anything that doesn't fit conv/matmul/pool/activation/elementwise/dma/flow
+# lands here. Currently a catch-all `unk_bundle` ensures every 32-bit word
+# in a command buffer disassembles to *something* even when our placeholder
+# opcode table doesn't recognize it. Without this every unrecognized
+# bundle would be UNKNOWN, hiding the rest of the program.
+#
+# Constraint: the catch-all must NOT compete with the named constructors
+# above. We gate on opcode_hi != 0 (i.e. opcode >= 0x10) so opcodes
+# 0x00..0x0F are reserved for the explicit M1 set.
+# ============================================================================
+
+# 0x10..0x1F
+:unk_bundle  opcode^DescIdx  is opcode_hi=0x1 & opcode & DescIdx & op_flags & reserved {
+    EspressoIntrinsic(desc_input);
+}
+
+# 0x20..0xFF (the rest)
+:unk_bundle  opcode^DescIdx  is (opcode_hi=0x2 | opcode_hi=0x3 | opcode_hi=0x4 | opcode_hi=0x5
+                              | opcode_hi=0x6 | opcode_hi=0x7 | opcode_hi=0x8 | opcode_hi=0x9
+                              | opcode_hi=0xA | opcode_hi=0xB | opcode_hi=0xC | opcode_hi=0xD
+                              | opcode_hi=0xE | opcode_hi=0xF) & opcode & DescIdx & op_flags & reserved {
+    EspressoIntrinsic(desc_input);
+}

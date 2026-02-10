@@ -1,0 +1,114 @@
+"""Tests for the speculative decode-coverage tool.
+
+These tests verify the plumbing (CSV loading, bundle walking, file analysis).
+They do NOT validate that the speculative ANE opcode table is correct.
+"""
+
+import csv
+import os
+import struct
+import sys
+
+import pytest
+
+TEST_DIR = os.path.dirname(os.path.abspath(__file__))
+PROJECT_DIR = os.path.dirname(TEST_DIR)
+SCRIPTS_DIR = os.path.join(PROJECT_DIR, "scripts")
+
+sys.path.insert(0, SCRIPTS_DIR)
+from decode_coverage import (  # noqa: E402
+    load_opcode_table,
+    walk_bundles,
+    analyze_file,
+)
+
+
+class TestOpcodeTable:
+    """Verify opcode table loading from docs/opcodes.csv."""
+
+    def test_opcode_table_loads(self, opcodes_csv_path):
+        table = load_opcode_table(opcodes_csv_path)
+        assert len(table) > 0, "Opcode table should not be empty"
+
+    def test_opcode_table_has_m1_set(self, opcodes_csv_path):
+        table = load_opcode_table(opcodes_csv_path)
+        # M1 speculative constructors (all UNVALIDATED).
+        for opc in [0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x09, 0x0A]:
+            assert opc in table, f"M1 opcode 0x{opc:02X} missing from table"
+
+    def test_opcode_table_matches_csv(self, opcodes_csv_path):
+        table = load_opcode_table(opcodes_csv_path)
+        with open(opcodes_csv_path, newline="") as f:
+            reader = csv.DictReader(f)
+            csv_count = sum(
+                1 for row in reader if row.get("opcode_hex", "").startswith("0x")
+            )
+        assert len(table) == csv_count
+
+    def test_nonexistent_csv_returns_empty(self):
+        assert load_opcode_table("/nonexistent/path.csv") == {}
+
+
+class TestBundleWalking:
+    """Test bundle walking logic."""
+
+    def test_single_bundle(self, make_bundle):
+        data = make_bundle(0x03, desc_idx=7)
+        bundles = list(walk_bundles(data, 0, len(data)))
+        assert len(bundles) == 1
+        pos, opcode = bundles[0]
+        assert pos == 0
+        assert opcode == 0x03
+
+    def test_multiple_bundles(self, make_bundle):
+        data = make_bundle(0x01) + make_bundle(0x03) + make_bundle(0x02)
+        bundles = list(walk_bundles(data, 0, len(data)))
+        assert len(bundles) == 3
+        assert [opc for _, opc in bundles] == [0x01, 0x03, 0x02]
+
+    def test_unaligned_tail_ignored(self, make_bundle):
+        data = make_bundle(0x03) + b"\xAB\xCD"  # 2 extra bytes
+        bundles = list(walk_bundles(data, 0, len(data)))
+        assert len(bundles) == 1
+
+
+class TestSyntheticCoverage:
+    """End-to-end coverage on synthetic raw programs."""
+
+    @pytest.fixture
+    def opcode_table(self, opcodes_csv_path):
+        return load_opcode_table(opcodes_csv_path)
+
+    def test_known_program_is_fully_covered(self, synthetic_ane_program,
+                                             opcode_table):
+        result = analyze_file(synthetic_ane_program, opcode_table)
+        assert result is not None
+        name, total, decoded, unknown = result
+        assert total == 6
+        assert decoded == 6, f"expected full coverage, got {decoded}/{total}"
+        assert unknown == set()
+
+    def test_unknown_program_has_unknowns(self, synthetic_unknown_program,
+                                          opcode_table):
+        result = analyze_file(synthetic_unknown_program, opcode_table)
+        assert result is not None
+        name, total, decoded, unknown = result
+        assert total == 4
+        assert decoded == 1  # only conv2d (0x03) matches
+        assert 0x10 in unknown
+        assert 0x42 in unknown
+        assert 0xAA in unknown
+
+
+class TestEmptyFile:
+    """Edge case: empty / undersized files."""
+
+    def test_empty_file(self, tmp_path, opcodes_csv_path):
+        p = tmp_path / "empty.ane"
+        p.write_bytes(b"")
+        table = load_opcode_table(opcodes_csv_path)
+        result = analyze_file(str(p), table)
+        assert result is not None
+        _, total, decoded, _ = result
+        assert total == 0
+        assert decoded == 0

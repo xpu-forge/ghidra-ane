@@ -1,0 +1,10 @@
+# ============================================================================
+# Apple Neural Engine — Matrix multiply primitives (UNVALIDATED)
+#
+# Placeholder opcode:
+#   0x05 = matmul_descriptor
+# ============================================================================
+
+:matmul  DescIdx  is opcode=0x05 & DescIdx & op_flags=0 & reserved=0 {
+    AneMatMul(desc_input, desc_weight, desc_output);
+}

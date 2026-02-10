@@ -3,13 +3,15 @@
 A Ghidra processor module for disassembling **Apple Neural Engine (ANE)**
 accelerator binaries (ANEv1 through ANEv4).
 
-**Status: scaffold.** The ANE is one of the *least* publicly documented
-commercial accelerators shipping today. Apple has published no ISA, no
-encoding tables, no microarchitecture reference, and no compiler IR
-specification. This repository sets up the language module structure
-(`.ldefs` / `.pspec` / `.cspec` / per-generation `.slaspec` skeletons) and
-build pipeline so instruction tables can be filled in incrementally as
-encodings are recovered. **It does not yet produce useful disassembly.**
+> **STATUS: SPECULATIVE M1 SCAFFOLD — EVERY OPCODE IS UNVALIDATED.**
+> Apple publishes no ANE ISA. No public reference disassembler exists.
+> The SLEIGH constructors in this repo are working hypotheses derived
+> from community reverse-engineering writeups (chiefly Hollemans's
+> `neural-engine` and tinygrad's `extra/accel/ane`). Validation is
+> **blocked** until an Apple-internal reference or a tinygrad-style
+> round-trip RE oracle becomes available. See
+> [`docs/ENCODING.md`](docs/ENCODING.md) and
+> [`docs/REFERENCES.md`](docs/REFERENCES.md) for the full caveats.
 
 ## Not the GPU
 
@@ -25,38 +27,89 @@ every shipping A- and M-series chip since. It is driven by Apple's
 an opaque IR and submits command buffers through the `AppleNeuralEngine`
 and `ANEServices` kernel extensions on macOS / iOS.
 
-| Generation | SoCs                          | Variant ID         | Status   |
-|------------|-------------------------------|--------------------|----------|
-| ANEv1      | A11 / A12 / A13               | `ANE:LE:64:v1`     | Skeleton |
-| ANEv2      | A14, M1                       | `ANE:LE:64:v2`     | Skeleton |
-| ANEv3      | A15 / A16, M2                 | `ANE:LE:64:v3`     | Skeleton |
-| ANEv4      | A17 / A18, M3 / M4 (16+ core) | `ANE:LE:64:v4`     | Skeleton |
+| Generation | SoCs                          | Variant ID         | Status            |
+|------------|-------------------------------|--------------------|-------------------|
+| ANEv1      | A11 / A12 / A13               | `ANE:LE:64:v1`     | M1 (UNVALIDATED)  |
+| ANEv2      | A14, M1                       | `ANE:LE:64:v2`     | M1 (UNVALIDATED)  |
+| ANEv3      | A15 / A16, M2                 | `ANE:LE:64:v3`     | M1 (UNVALIDATED)  |
+| ANEv4      | A17 / A18, M3 / M4 (16+ core) | `ANE:LE:64:v4`     | M1 (UNVALIDATED)  |
 
 The "generation" labels above are an informal grouping commonly used by
 RE researchers; Apple itself does not publish a public revision number
 for the ANE.
 
-## What's here
+## What's here (M1)
 
 ```
 ghidra-ane/
-├── data/languages/          # SLEIGH module
-│   ├── ane.ldefs            # variant registry
-│   ├── ane.pspec            # processor spec
-│   ├── ane.cspec            # compiler spec (placeholder ABI)
-│   ├── ane_base.sinc        # shared address spaces, registers, pcodeops
-│   ├── ane_v1.slaspec       # per-gen entry points (currently stubs)
+├── data/languages/             # SLEIGH module (speculative)
+│   ├── ane.ldefs               # variant registry
+│   ├── ane.pspec               # processor spec
+│   ├── ane.cspec               # compiler spec (placeholder ABI)
+│   ├── ane_base.sinc           # registers, tokens, pcodeops
+│   ├── ane_descriptor.sinc     # descriptor scaffolding
+│   ├── ane_conv.sinc           # conv2d, dconv2d
+│   ├── ane_matmul.sinc         # matmul
+│   ├── ane_pool.sinc           # pool_max
+│   ├── ane_activation.sinc     # relu (and stubs for GELU etc.)
+│   ├── ane_elementwise.sinc   # reserved (M3 work)
+│   ├── ane_dma.sinc           # dma_load, dma_store
+│   ├── ane_flow.sinc          # nop, bundle_start, bundle_end
+│   ├── ane_misc.sinc          # unk_bundle catch-all
+│   ├── ane_v1.slaspec          # per-gen entry points (all UNVALIDATED)
 │   ├── ane_v2.slaspec
 │   ├── ane_v3.slaspec
 │   └── ane_v4.slaspec
 ├── src/main/java/ane/
-│   ├── AneAnalyzer.java     # post-disassembly analyzer (skeleton)
-│   └── AneLoader.java       # binary loader (placeholder — raw import)
-├── docs/                    # research notes, encoding tables (TBD)
-├── scripts/                 # helper scripts (TBD)
-├── tests/                   # SLEIGH compile tests (TBD)
+│   ├── AneAnalyzer.java       # post-disassembly analyzer (skeleton)
+│   └── AneLoader.java          # binary loader (placeholder — raw import)
+├── scripts/                    # Ghidra Java scripts + Python tools
+│   ├── DumpUnknown.java
+│   ├── AnalyzeAne.java
+│   ├── DecompToFile.java
+│   ├── PrintDisassembly.java
+│   ├── DecompileTest.java
+│   ├── DisassembleAll.java
+│   ├── DisassembleEntry.java
+│   ├── decode_coverage.py
+│   ├── opcode_frequency.py
+│   ├── validate_sleigh.sh
+│   ├── ci_test.sh
+│   └── generate_sbom.py
+├── docs/
+│   ├── ENCODING.md             # speculative encoding (UNVALIDATED)
+│   ├── opcodes.csv             # every row source="UNVALIDATED-..."
+│   ├── REFERENCES.md           # citation graph
+│   ├── RISK_ASSESSMENT.md
+│   ├── STIG_CHECKLIST.md
+│   └── SUPPLY_CHAIN.md
+├── tests/
+│   ├── conftest.py             # synthetic raw-bundle fixtures
+│   ├── test_sleigh_compile.py  # spec presence + sleigh -a check
+│   └── test_decode_coverage.py # plumbing tests for decode_coverage.py
+├── PLAN.md                     # M1→M5 plan with blocker notes
 └── build.gradle, ghidra.gradle, settings.gradle, extension.properties
 ```
+
+## M1 speculative opcode set
+
+Opcodes `0x00..0x0A` are explicitly modeled; `0x10..0xFF` fall through to
+the `unk_bundle` catch-all (which still produces disassembly output rather
+than `UNKNOWN`). Every row of `docs/opcodes.csv` carries
+`source="UNVALIDATED-<citation_key>"`.
+
+| Hex  | Mnemonic        | Pcodeop                    |
+|------|-----------------|-----------------------------|
+| 0x00 | `nop`           | `AneNop`                   |
+| 0x01 | `bundle_start`  | `AneBundleStart`           |
+| 0x02 | `bundle_end`    | `AneBundleEnd`             |
+| 0x03 | `conv2d`        | `AneConv`                  |
+| 0x04 | `dconv2d`       | `AneDepthwiseConv`         |
+| 0x05 | `matmul`        | `AneMatMul`                |
+| 0x06 | `relu`          | `AneActivationReLU`        |
+| 0x07 | `pool_max`      | `AnePoolMax`               |
+| 0x09 | `dma_load`      | `AneDmaLoad`               |
+| 0x0A | `dma_store`     | `AneDmaStore`              |
 
 ## Why this is hard
 
@@ -74,42 +127,25 @@ For the ANE there is **none of that**. There is no ISA reference, no
 in-tree LLVM backend, no academic teardown that publishes encodings, and
 the IR submitted by Core ML / Espresso is opaque even to most Apple
 engineers outside the ANE compiler team. As a result this module starts
-from a much smaller knowledge base than its sister repos.
-
-Specifically:
-
-- The ANE is fed by command buffers describing layer operations (conv,
-  matmul, pool, activation, elementwise, reshape), not a conventional
-  linear instruction stream.
-- Per-layer encoding fields, buffer descriptor layouts, scheduling rules,
-  and synchronization primitives are all proprietary.
-- The kernel-mode interface (`AppleNeuralEngine.kext`,
-  `ANEServices.kext`) wraps everything in IOKit message dispatch, and the
-  userspace `H11ANEInterface` framework is the only public-ish boundary.
+from a much smaller knowledge base than its sister repos and will remain
+speculative until one of the validation paths in `PLAN.md` matures.
 
 ## Public reverse-engineering references
 
 This module draws on (and acknowledges) the following community RE work.
-None of these provide a complete ISA; treat them as starting points.
+None of these provide a complete ISA; treat them as starting points. See
+[`docs/REFERENCES.md`](docs/REFERENCES.md) for the full citation graph.
 
 - **tinygrad / geohot's ANE exploration** — early-stage probing of the
-  H11ANE userspace interface on macOS, attempts at running Core ML
-  workloads via direct ANE submission. See the tinygrad repo and the
-  geohot ANE-related streams / commits.
+  `H11ANEInterface` userspace surface on macOS, attempts at running Core
+  ML workloads via direct ANE submission.
 - **Matthijs Hollemans — `hollance/neural-engine`** — long-running GitHub
   repository and blog series ("Apple Neural Engine: A Look Inside") that
   catalogs what Core ML exposes about the ANE and how various model
   operations route to it.
-- **Asahi Linux** — the team reversing Apple Silicon for Linux has
-  touched on ANE-adjacent peripherals (clock / power / interrupt
-  controllers around the ANE block) even though full ANE driver work is
-  not their focus.
+- **Asahi Linux** — peripheral reversing around the ANE block.
 - **Apple's public Core ML and `coremltools` documentation** — useful for
-  understanding the *graph* layer that lowers to the ANE, even though
-  the lowering itself is closed.
-
-If you have additional public RE artifacts to cite, please open a PR
-adding them here.
+  understanding the *graph* layer that lowers to the ANE.
 
 ## Building
 
@@ -129,19 +165,29 @@ This produces `dist/ghidra_<version>_ghidra-ane.zip`. Install via
 $GHIDRA_INSTALL_DIR/support/sleigh -a data/languages
 ```
 
-The current skeletons compile to a valid `.sla` but only emit
-`unk_bundle` placeholder constructors.
+The current M1 specs compile to a valid `.sla` per generation but only
+decode the speculative 10-constructor opcode set explicitly. Everything
+else falls through to `unk_bundle`.
+
+### Run tests
+
+```bash
+python3 -m pytest tests/ -v
+bash scripts/ci_test.sh
+```
 
 ## How to contribute a generation
 
 1. Recover encoding evidence (Core ML / Espresso compiler output,
    `.mlmodelc` payloads, ANE driver string-mining, sample binaries).
-2. Extend `ane_base.sinc` with shared opcodes / operands you observe.
-3. Replace the `unk_bundle` placeholder in the relevant per-generation
-   `ane_v*.slaspec` with real instruction / command-buffer constructors.
+2. Update `docs/opcodes.csv` and `docs/ENCODING.md` with new findings,
+   keeping the `UNVALIDATED-<key>` source markers until you have round-trip
+   evidence.
+3. Refine the relevant topic .sinc files
+   (`ane_conv.sinc`, `ane_matmul.sinc`, ...).
 4. Update `AneAnalyzer.java` to add annotation passes (layer
    reconstruction, DMA descriptors, sync flags, etc.).
-5. Add SLEIGH-compile tests under `tests/`.
+5. `bash scripts/validate_sleigh.sh` and `python3 -m pytest tests/`.
 
 ## Related repositories
 

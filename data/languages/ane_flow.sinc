@@ -1,0 +1,25 @@
+# ============================================================================
+# Apple Neural Engine — Bundle / flow primitives (UNVALIDATED)
+#
+# ANE has no observed branching ISA — control flow lives on the CPU-side
+# Core ML / Espresso runtime. What looks like "flow" inside an ANE program
+# is bundle framing: `bundle_start` / `bundle_end` markers around a group
+# of layer operations that the engine executes back-to-back.
+#
+# Placeholder opcodes:
+#   0x00 = nop
+#   0x01 = bundle_start
+#   0x02 = bundle_end
+# ============================================================================
+
+:nop  is opcode=0x00 & op_flags=0 & reserved=0 & desc_idx=0 {
+    AneNop();
+}
+
+:bundle_start  DescIdx  is opcode=0x01 & DescIdx & op_flags=0 & reserved=0 {
+    AneBundleStart();
+}
+
+:bundle_end  DescIdx  is opcode=0x02 & DescIdx & op_flags=0 & reserved=0 {
+    AneBundleEnd();
+}

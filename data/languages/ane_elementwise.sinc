@@ -1,0 +1,6 @@
+# ============================================================================
+# Apple Neural Engine — Elementwise primitives (UNVALIDATED)
+#
+# Placeholder: no M1 constructors here. Reserved for elementwise add / mul /
+# sub / div / max / min descriptors discovered in future generations.
+# ============================================================================

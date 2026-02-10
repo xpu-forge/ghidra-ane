@@ -1,0 +1,11 @@
+# ============================================================================
+# Apple Neural Engine — Pooling primitives (UNVALIDATED)
+#
+# Placeholder opcodes:
+#   0x07 = pool_max
+#   0x08 = pool_avg  (declared but not bound to a constructor in M1)
+# ============================================================================
+
+:pool_max  DescIdx  is opcode=0x07 & DescIdx & op_flags=0 & reserved=0 {
+    AnePoolMax(desc_input, desc_output);
+}
