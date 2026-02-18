@@ -18,7 +18,7 @@ accelerator binaries (ANEv1 through ANEv4).
 The Apple Neural Engine is a *dedicated matrix / convolution accelerator
 block* on Apple Silicon SoCs — a separate hardware unit from the AGX GPU.
 If you are looking for the **AGX GPU** target, see the sister repo
-[ghidra-applegpu](https://github.com/cwright7101/ghidra-applegpu). This
+[ghidra-applegpu](https://github.com/xpu-forge/ghidra-applegpu). This
 repo (`ghidra-ane`) targets the **Neural Engine only**.
 
 The ANE was first introduced on A11 Bionic in 2017 and is present on
@@ -191,11 +191,11 @@ bash scripts/ci_test.sh
 
 ## Related repositories
 
-- [ghidra-cuda](https://github.com/cwright7101/ghidra-cuda) — NVIDIA SASS
-- [ghidra-amdgpu](https://github.com/cwright7101/ghidra-amdgpu) — AMD RDNA/CDNA
-- [ghidra-intelgpu](https://github.com/cwright7101/ghidra-intelgpu) — Intel Gen9–Xe2
-- [ghidra-applegpu](https://github.com/cwright7101/ghidra-applegpu) — Apple AGX GPU (**not** the ANE)
-- [ghidra-tpu](https://github.com/cwright7101/ghidra-tpu) — Google TPU
+- [ghidra-cuda](https://github.com/xpu-forge/ghidra-cuda) — NVIDIA SASS
+- [ghidra-amdgpu](https://github.com/xpu-forge/ghidra-amdgpu) — AMD RDNA/CDNA
+- [ghidra-intelgpu](https://github.com/xpu-forge/ghidra-intelgpu) — Intel Gen9–Xe2
+- [ghidra-applegpu](https://github.com/xpu-forge/ghidra-applegpu) — Apple AGX GPU (**not** the ANE)
+- [ghidra-tpu](https://github.com/xpu-forge/ghidra-tpu) — Google TPU
 
 ## License
 

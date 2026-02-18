@@ -32,7 +32,7 @@ cat sbom.json | python3 -m json.tool
 Builds can be reproduced from source:
 
 ```bash
-git clone https://github.com/cwright7101/ghidra-ane.git
+git clone https://github.com/xpu-forge/ghidra-ane.git
 cd ghidra-ane
 export GHIDRA_INSTALL_DIR=/path/to/ghidra_12.0.4_PUBLIC
 gradle buildExtension
