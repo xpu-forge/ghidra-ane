@@ -1,24 +1,163 @@
 # ============================================================================
 # Apple Neural Engine — Convolution primitives (UNVALIDATED)
 #
-# Constructors here model a 32-bit command-buffer header that selects a
-# convolution layer descriptor by index. Opcode values are placeholders
-# matched roughly to the order Hollemans lists in his teardown notes
-# (conv2d immediately follows "no-op" and bundle markers). No reference
-# disassembler exists, so these numbers WILL change once a validation
-# oracle becomes available.
+# M1 set: opcodes 0x03 (conv2d) and 0x04 (dconv2d) — 32-bit single-word form,
+# header-only, descriptor referenced indirectly by `desc_idx`.
+#
+# M2 set (added now): expanded 8-byte form — 32-bit bundle header followed by
+# a 32-bit `desc_word` carrying named field views for kernel/stride/padding/
+# dilation/activation/quantization/DMA hooks. These are still UNVALIDATED;
+# the goal is to surface Hollemans's descriptor inventory in disassembly so a
+# future analyst can swap real bit positions in once a validation oracle
+# (Apple internal reference or tinygrad round-trip harness) lands.
 #
 # Placeholder opcodes used in this file:
-#   0x03 = conv2d_descriptor
-#   0x04 = depthwise_conv
+#   0x03 = conv2d                 (M1; header-only)
+#   0x03 op_flags=0x10 = conv2d.relu  (M2; fused conv+ReLU, 8-byte)
+#   0x03 op_flags=0x20 = conv2d.gelu  (M2; fused conv+GELU, 8-byte)
+#   0x04 = dconv2d                (M1; header-only)
+#   0x08 = conv1d                 (M2; 1D conv descriptor, 8-byte)
+#   0x0B = conv3d                 (M2; 3D conv descriptor, 8-byte)
+#   0x0C = conv_depthwise_expanded (M2; depthwise w/ multiplier, 8-byte)
+#   0x0D = conv_transposed        (M2; transposed/deconv, 8-byte)
+#   0x0E = conv_grouped           (M2; grouped conv w/ group count, 8-byte)
+#   0x0F = conv2d_dilated         (M2; dilated 2D conv, 8-byte)
+#
+# Every operand field in the 32-bit `desc_word` is marked TODO with citation
+# (see ane_base.sinc). Real bit positions WILL change once Apple's H11ANE
+# kext is RE'd to byte-exact descriptor layout.
 # ============================================================================
 
-# Standard 2D convolution.
+# ----------------------------------------------------------------------------
+# M1 (preserved): 4-byte header-only forms.
+# ----------------------------------------------------------------------------
+
+# Standard 2D convolution (header-only; descriptor referenced by index).
 :conv2d  DescIdx  is opcode=0x03 & DescIdx & op_flags=0 & reserved=0 {
     AneConv(desc_input, desc_weight, desc_output);
 }
 
-# Depthwise / grouped convolution variant.
+# Depthwise / grouped convolution variant (header-only).
 :dconv2d DescIdx  is opcode=0x04 & DescIdx & op_flags=0 & reserved=0 {
     AneDepthwiseConv(desc_input, desc_weight, desc_output);
+}
+
+# ----------------------------------------------------------------------------
+# M2 (NEW, UNVALIDATED): 8-byte forms with inline descriptor word.
+#
+# Each constructor below consumes 8 bytes: the 32-bit bundle header (matched
+# on `opcode` plus optional `op_flags` selector) followed by the 32-bit
+# `desc_word` exposing named field views.
+#
+# TODO(validation-oracle): replace `AneDescriptorLoad` placeholder with real
+# descriptor field loads (kern_h -> kernel_h register, stride_h -> stride_h
+# register, etc.) once bit positions are confirmed.
+# ----------------------------------------------------------------------------
+
+# conv2d.relu — fused 2D conv + ReLU (8-byte form).
+# Source: UNVALIDATED-hollance (Hollemans describes the MAC unit fusing
+# activation after accumulate; ReLU is the most common fused activation).
+:conv2d.relu  DescIdx, KernHW, StrideHW, PadMode, ActSel, QMode  is
+        opcode=0x03 & op_flags=0x10 & reserved=0 & DescIdx ;
+        KernHW & StrideHW & PadMode & ActSel & QMode & dil_h=0 & dil_w=0
+        & dma_pre=0 & dma_post=0 & group_lg2=0 & desc_ext=0 {
+    AneDescriptorLoad();
+    AneConv(desc_input, desc_weight, desc_output);
+    AneActivationReLU(desc_output);
+}
+
+# conv2d.gelu — fused 2D conv + GELU (8-byte form).
+# Source: UNVALIDATED-hollance (Hollemans notes ANE supports GELU as fused
+# activation on later generations; M3/M4 transformer workloads).
+:conv2d.gelu  DescIdx, KernHW, StrideHW, PadMode, ActSel, QMode  is
+        opcode=0x03 & op_flags=0x20 & reserved=0 & DescIdx ;
+        KernHW & StrideHW & PadMode & ActSel & QMode & dil_h=0 & dil_w=0
+        & dma_pre=0 & dma_post=0 & group_lg2=0 & desc_ext=0 {
+    AneDescriptorLoad();
+    AneConv(desc_input, desc_weight, desc_output);
+    AneActivationGELU(desc_output);
+}
+
+# conv1d — 1D convolution descriptor (8-byte form).
+# Source: UNVALIDATED-hollance (Core ML's layer enum includes Conv1D; routing
+# to ANE versus AGX is opaque but coremltools-traced models hit a conv1d node).
+# TODO(validation-oracle): confirm conv1d gets its own opcode versus being a
+# conv2d with kern_h=1; Hollemans hints at a distinct dispatch slot.
+:conv1d  DescIdx, KernHW, StrideHW, PadMode, QMode  is
+        opcode=0x08 & op_flags=0 & reserved=0 & DescIdx ;
+        KernHW & StrideHW & PadMode & QMode & act_sel=0 & dil_h=0 & dil_w=0
+        & dma_pre=0 & dma_post=0 & group_lg2=0 & desc_ext=0 {
+    AneDescriptorLoad();
+    AneConv(desc_input, desc_weight, desc_output);
+}
+
+# conv3d — 3D convolution descriptor (8-byte form).
+# Source: UNVALIDATED-hollance (3D conv is in Core ML's layer set; ANE
+# support has been speculated for video/temporal models on M-series).
+# TODO(validation-oracle): the third spatial axis (depth) has no place in
+# our 32-bit `desc_word`; a real conv3d descriptor likely needs a SECOND
+# `desc_word` carrying kern_d/stride_d/dil_d/pad_d_front/back.
+:conv3d  DescIdx, KernHW, StrideHW, PadMode, ActSel, QMode  is
+        opcode=0x0B & op_flags=0 & reserved=0 & DescIdx ;
+        KernHW & StrideHW & PadMode & ActSel & QMode & dil_h=0 & dil_w=0
+        & dma_pre=0 & dma_post=0 & group_lg2=0 & desc_ext=0 {
+    AneDescriptorLoad();
+    AneConv(desc_input, desc_weight, desc_output);
+}
+
+# conv_depthwise_expanded — depthwise convolution with channel multiplier
+# and per-channel quantization (8-byte form; refines M1's `dconv2d`).
+# Source: UNVALIDATED-hollance (depthwise + per-channel int8 quant is the
+# typical mobilenet/efficientnet pattern routed to ANE).
+# TODO(validation-oracle): the channel-multiplier field is encoded here in
+# `group_lg2` as a placeholder reuse; the real field width is unknown.
+:conv_depthwise_expanded  DescIdx, KernHW, StrideHW, PadMode, QMode, GroupLg2  is
+        opcode=0x0C & op_flags=0 & reserved=0 & DescIdx ;
+        KernHW & StrideHW & PadMode & QMode & GroupLg2 & act_sel=0
+        & dil_h=0 & dil_w=0 & dma_pre=0 & dma_post=0 & desc_ext=0 {
+    AneDescriptorLoad();
+    AneDepthwiseConv(desc_input, desc_weight, desc_output);
+}
+
+# conv_transposed — transposed convolution / "deconv" descriptor (8-byte).
+# Source: UNVALIDATED-hollance (Core ML's `ConvolutionTranspose` layer; used
+# in upsampling paths of segmentation models, plausibly ANE-routed).
+# TODO(validation-oracle): output-padding field is missing from our 32-bit
+# `desc_word`; a real transposed-conv descriptor likely needs explicit
+# output_padding_h/w.
+:conv_transposed  DescIdx, KernHW, StrideHW, PadMode, ActSel, QMode  is
+        opcode=0x0D & op_flags=0 & reserved=0 & DescIdx ;
+        KernHW & StrideHW & PadMode & ActSel & QMode & dil_h=0 & dil_w=0
+        & dma_pre=0 & dma_post=0 & group_lg2=0 & desc_ext=0 {
+    AneDescriptorLoad();
+    AneConv(desc_input, desc_weight, desc_output);
+}
+
+# conv_grouped — grouped convolution with explicit log2 group count (8-byte).
+# Source: UNVALIDATED-hollance + UNVALIDATED-tinygrad (grouped conv is the
+# generalization that subsumes both standard and depthwise; tinygrad notes
+# that ANE handles groups via a dedicated descriptor field).
+# TODO(validation-oracle): group count is encoded as log2 here purely to
+# fit 3 bits; a real implementation likely carries the count directly in
+# a wider field within the descriptor.
+:conv_grouped  DescIdx, KernHW, StrideHW, PadMode, ActSel, QMode, GroupLg2  is
+        opcode=0x0E & op_flags=0 & reserved=0 & DescIdx ;
+        KernHW & StrideHW & PadMode & ActSel & QMode & GroupLg2 & dil_h=0
+        & dil_w=0 & dma_pre=0 & dma_post=0 & desc_ext=0 {
+    AneDescriptorLoad();
+    AneConv(desc_input, desc_weight, desc_output);
+}
+
+# conv2d_dilated — 2D convolution with explicit dilation factors (8-byte).
+# Source: UNVALIDATED-hollance (dilated conv is in Core ML's layer set and
+# routinely appears in segmentation/audio models that target ANE).
+# TODO(validation-oracle): determine whether dilation is its own opcode or
+# just non-zero `dil_h`/`dil_w` on a regular `conv2d`. Hollemans's writeups
+# are ambiguous; tinygrad's harness has not observed enough samples to say.
+:conv2d_dilated  DescIdx, KernHW, StrideHW, PadMode, DilHW, ActSel, QMode  is
+        opcode=0x0F & op_flags=0 & reserved=0 & DescIdx ;
+        KernHW & StrideHW & PadMode & DilHW & ActSel & QMode
+        & dma_pre=0 & dma_post=0 & group_lg2=0 & desc_ext=0 {
+    AneDescriptorLoad();
+    AneConv(desc_input, desc_weight, desc_output);
 }

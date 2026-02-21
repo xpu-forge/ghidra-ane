@@ -3,7 +3,7 @@
 A Ghidra processor module for disassembling **Apple Neural Engine (ANE)**
 accelerator binaries (ANEv1 through ANEv4).
 
-> **STATUS: SPECULATIVE M1 SCAFFOLD — EVERY OPCODE IS UNVALIDATED.**
+> **STATUS: SPECULATIVE M1+M2 SCAFFOLD — EVERY OPCODE IS UNVALIDATED.**
 > Apple publishes no ANE ISA. No public reference disassembler exists.
 > The SLEIGH constructors in this repo are working hypotheses derived
 > from community reverse-engineering writeups (chiefly Hollemans's
@@ -29,16 +29,16 @@ and `ANEServices` kernel extensions on macOS / iOS.
 
 | Generation | SoCs                          | Variant ID         | Status            |
 |------------|-------------------------------|--------------------|-------------------|
-| ANEv1      | A11 / A12 / A13               | `ANE:LE:64:v1`     | M1 (UNVALIDATED)  |
-| ANEv2      | A14, M1                       | `ANE:LE:64:v2`     | M1 (UNVALIDATED)  |
-| ANEv3      | A15 / A16, M2                 | `ANE:LE:64:v3`     | M1 (UNVALIDATED)  |
-| ANEv4      | A17 / A18, M3 / M4 (16+ core) | `ANE:LE:64:v4`     | M1 (UNVALIDATED)  |
+| ANEv1      | A11 / A12 / A13               | `ANE:LE:64:v1`     | M1+M2 (UNVALIDATED) |
+| ANEv2      | A14, M1                       | `ANE:LE:64:v2`     | M1+M2 (UNVALIDATED) |
+| ANEv3      | A15 / A16, M2                 | `ANE:LE:64:v3`     | M1+M2 (UNVALIDATED) |
+| ANEv4      | A17 / A18, M3 / M4 (16+ core) | `ANE:LE:64:v4`     | M1+M2 (UNVALIDATED) |
 
 The "generation" labels above are an informal grouping commonly used by
 RE researchers; Apple itself does not publish a public revision number
 for the ANE.
 
-## What's here (M1)
+## What's here (M1 + M2)
 
 ```
 ghidra-ane/
@@ -91,25 +91,35 @@ ghidra-ane/
 └── build.gradle, ghidra.gradle, settings.gradle, extension.properties
 ```
 
-## M1 speculative opcode set
+## M1 + M2 speculative opcode set
 
-Opcodes `0x00..0x0A` are explicitly modeled; `0x10..0xFF` fall through to
+Opcodes `0x00..0x0F` are explicitly modeled; `0x10..0xFF` fall through to
 the `unk_bundle` catch-all (which still produces disassembly output rather
 than `UNKNOWN`). Every row of `docs/opcodes.csv` carries
-`source="UNVALIDATED-<citation_key>"`.
+`source="UNVALIDATED-<citation_key>"`. M2 forms are 8 bytes (32-bit bundle
+header + 32-bit `desc_word` exposing named field views for kernel size,
+stride, padding mode, dilation, fused activation, quantization mode).
 
-| Hex  | Mnemonic        | Pcodeop                    |
-|------|-----------------|-----------------------------|
-| 0x00 | `nop`           | `AneNop`                   |
-| 0x01 | `bundle_start`  | `AneBundleStart`           |
-| 0x02 | `bundle_end`    | `AneBundleEnd`             |
-| 0x03 | `conv2d`        | `AneConv`                  |
-| 0x04 | `dconv2d`       | `AneDepthwiseConv`         |
-| 0x05 | `matmul`        | `AneMatMul`                |
-| 0x06 | `relu`          | `AneActivationReLU`        |
-| 0x07 | `pool_max`      | `AnePoolMax`               |
-| 0x09 | `dma_load`      | `AneDmaLoad`               |
-| 0x0A | `dma_store`     | `AneDmaStore`              |
+| Hex  | Mnemonic                    | Len | Pcodeop                       | Phase |
+|------|-----------------------------|-----|-------------------------------|-------|
+| 0x00 | `nop`                       | 4B  | `AneNop`                      | M1    |
+| 0x01 | `bundle_start`              | 4B  | `AneBundleStart`              | M1    |
+| 0x02 | `bundle_end`                | 4B  | `AneBundleEnd`                | M1    |
+| 0x03 | `conv2d`                    | 4B  | `AneConv`                     | M1    |
+| 0x03 (op_flags=0x10) | `conv2d.relu`   | 8B | `AneConv`+`AneActivationReLU` | M2 |
+| 0x03 (op_flags=0x20) | `conv2d.gelu`   | 8B | `AneConv`+`AneActivationGELU` | M2 |
+| 0x04 | `dconv2d`                   | 4B  | `AneDepthwiseConv`            | M1    |
+| 0x05 | `matmul`                    | 4B  | `AneMatMul`                   | M1    |
+| 0x06 | `relu`                      | 4B  | `AneActivationReLU`           | M1    |
+| 0x07 | `pool_max`                  | 4B  | `AnePoolMax`                  | M1    |
+| 0x08 | `conv1d`                    | 8B  | `AneConv`                     | M2    |
+| 0x09 | `dma_load`                  | 4B  | `AneDmaLoad`                  | M1    |
+| 0x0A | `dma_store`                 | 4B  | `AneDmaStore`                 | M1    |
+| 0x0B | `conv3d`                    | 8B  | `AneConv`                     | M2    |
+| 0x0C | `conv_depthwise_expanded`   | 8B  | `AneDepthwiseConv`            | M2    |
+| 0x0D | `conv_transposed`           | 8B  | `AneConv`                     | M2    |
+| 0x0E | `conv_grouped`              | 8B  | `AneConv`                     | M2    |
+| 0x0F | `conv2d_dilated`            | 8B  | `AneConv`                     | M2    |
 
 ## Why this is hard
 

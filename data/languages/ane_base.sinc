@@ -199,3 +199,74 @@ attach names op_flags [
 
 # DescIdx display: emit "[N]" so disassembly reads as "op [N]".
 DescIdx: "["^desc_idx^"]" is desc_idx { }
+
+# ----------------------------------------------------------------------------
+# Expanded descriptor word (UNVALIDATED — added in M2).
+#
+# Hollemans's writeups describe convolution descriptors carrying at least:
+#   - Kernel size (HxW)
+#   - Stride (HxW)
+#   - Padding (top/bottom/left/right, or symmetric)
+#   - Dilation (HxW)
+#   - Fused activation selector
+#   - Quantization mode (per-tensor / per-channel / dtype)
+#   - DMA pre/post hook bits
+#
+# A real Apple descriptor is most plausibly 64-256 bytes (Hollemans "Looking
+# into the Apple Neural Engine" notes). We model only the FIRST 32-bit word
+# of that descriptor inline behind the bundle header. Fields packed below
+# are a working hypothesis — bit positions, widths, and presence are all
+# UNVALIDATED. The intent is to give M2 constructors a place to surface
+# named fields in disassembly even though we can't bind them to real
+# semantics yet.
+#
+# Source: UNVALIDATED-hollance (kernel/stride/pad/dilation observation),
+#         UNVALIDATED-tinygrad (activation-fusion observation).
+# ----------------------------------------------------------------------------
+define token desc_word(32)
+    kern_h      = (0,3)     # 4-bit kernel height  (TODO: real width unknown)
+    kern_w      = (4,7)     # 4-bit kernel width   (TODO: real width unknown)
+    stride_h    = (8,9)     # 2-bit stride height  (TODO: speculative)
+    stride_w    = (10,11)   # 2-bit stride width   (TODO: speculative)
+    pad_mode    = (12,13)   # 2-bit padding mode   (TODO: 0=valid,1=same,2=explicit,3=causal — UNVALIDATED)
+    dil_h       = (14,15)   # 2-bit dilation height (TODO: speculative)
+    dil_w       = (16,17)   # 2-bit dilation width  (TODO: speculative)
+    act_sel     = (18,21)   # 4-bit fused activation selector (TODO: enumeration not public)
+    qmode       = (22,24)   # 3-bit quantization mode (TODO: per-tensor/per-channel/fp16/int8 — guess)
+    dma_pre     = (25,25)   # 1-bit DMA pre-hook (TODO: tinygrad mentions staging hooks)
+    dma_post    = (26,26)   # 1-bit DMA post-hook
+    group_lg2   = (27,29)   # 3-bit log2 group count for grouped conv (TODO: UNVALIDATED)
+    desc_ext    = (30,31)   # 2-bit descriptor extension/version (TODO: UNVALIDATED)
+;
+
+# Display attaches for pad_mode (UNVALIDATED — Hollemans does not enumerate).
+attach names pad_mode [
+    "valid" "same" "explicit" "causal"
+];
+
+# Display attaches for act_sel (UNVALIDATED — guesses cribbed from Core ML's
+# activation enum order in coremltools; real ANE mapping is opaque).
+attach names act_sel [
+    "none"  "relu"  "relu6" "prelu"
+    "gelu"  "silu"  "tanh"  "sigmoid"
+    "softmax" "hswish" "hsigmoid" "elu"
+    "selu"  "act12" "act13" "act14"
+];
+
+# Display attaches for qmode (UNVALIDATED).
+attach names qmode [
+    "fp16"  "fp32"  "bf16"  "int8_pt"
+    "int8_pc" "int4_pc" "qmode6" "qmode7"
+];
+
+# Subtables emitting field views in disassembly.
+KernHW:   "k"^kern_h^"x"^kern_w     is kern_h & kern_w { }
+StrideHW: "s"^stride_h^"x"^stride_w is stride_h & stride_w { }
+DilHW:    "d"^dil_h^"x"^dil_w       is dil_h & dil_w { }
+PadMode:  pad_mode                  is pad_mode { }
+ActSel:   "act:"^act_sel            is act_sel { }
+QMode:    "q:"^qmode                is qmode { }
+GroupLg2: "g2^"^group_lg2           is group_lg2 { }
+# Note: dma_pre / dma_post fields exist on desc_word but are reserved for an
+# M4 (DMA) constructor that surfaces them as a `DmaHooks` subtable. Kept out
+# of M2 to avoid the SLEIGH unreferenced-subtable warning.

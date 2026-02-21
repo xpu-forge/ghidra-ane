@@ -2,10 +2,16 @@ opcode_hex,opcode_dec,mnemonic,category,operands,description,source
 0x00,0,nop,flow,none,Speculative no-op / pad slot,UNVALIDATED-hollance
 0x01,1,bundle_start,flow,desc_idx,Speculative bundle-start marker,UNVALIDATED-tinygrad
 0x02,2,bundle_end,flow,desc_idx,Speculative bundle-end marker,UNVALIDATED-tinygrad
-0x03,3,conv2d,conv,desc_idx,Speculative 2D convolution descriptor reference,UNVALIDATED-hollance
+0x03,3,conv2d,conv,"desc_idx [,kern,stride,pad,act,qmode]","Speculative 2D convolution; M2 adds 8-byte fused variants conv2d.relu (op_flags=0x10) and conv2d.gelu (op_flags=0x20)",UNVALIDATED-hollance
 0x04,4,dconv2d,conv,desc_idx,Speculative depthwise / grouped convolution,UNVALIDATED-hollance
 0x05,5,matmul,matmul,desc_idx,Speculative matrix multiply descriptor reference,UNVALIDATED-tinygrad
 0x06,6,relu,activation,desc_idx,Speculative ReLU activation descriptor reference,UNVALIDATED-hollance
 0x07,7,pool_max,pool,desc_idx,Speculative max-pool descriptor reference,UNVALIDATED-hollance
+0x08,8,conv1d,conv,"desc_idx,kern,stride,pad,qmode","M2: 8-byte form 1D convolution descriptor",UNVALIDATED-hollance
 0x09,9,dma_load,dma,desc_idx,Speculative DMA load (external -> on-chip),UNVALIDATED-tinygrad
 0x0A,10,dma_store,dma,desc_idx,Speculative DMA store (on-chip -> external),UNVALIDATED-tinygrad
+0x0B,11,conv3d,conv,"desc_idx,kern,stride,pad,act,qmode","M2: 8-byte form 3D convolution descriptor",UNVALIDATED-hollance
+0x0C,12,conv_depthwise_expanded,conv,"desc_idx,kern,stride,pad,qmode,group","M2: 8-byte form depthwise conv with channel multiplier",UNVALIDATED-hollance
+0x0D,13,conv_transposed,conv,"desc_idx,kern,stride,pad,act,qmode","M2: 8-byte form transposed convolution / deconv",UNVALIDATED-hollance
+0x0E,14,conv_grouped,conv,"desc_idx,kern,stride,pad,act,qmode,group","M2: 8-byte form grouped convolution with log2 group count",UNVALIDATED-tinygrad
+0x0F,15,conv2d_dilated,conv,"desc_idx,kern,stride,pad,dil,act,qmode","M2: 8-byte form dilated 2D convolution with explicit dilation",UNVALIDATED-hollance
