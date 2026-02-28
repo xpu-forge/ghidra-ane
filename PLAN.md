@@ -45,13 +45,15 @@ to "production disassembler".
 |-----------|---------------------------------------|-------|---------------|-------------|
 | M1        | Speculative bundle + descriptor scaffold | 10  | COMPLETE      | Phase 2     |
 | M2        | Convolution descriptor expanded fields   | 8   | COMPLETE (UNVALIDATED) | Phase 3 |
-| M3        | Matmul + activation expansion            | ~12 | PLANNED       | future      |
+| M3        | Matmul + activation/pool/elementwise expansion | 20 | COMPLETE (UNVALIDATED) | Phase 5 |
 | M4        | DMA + cross-engine synchronization       | ~10 | PLANNED       | future      |
 | M5        | Decompile-correct fused layer reconstruction | n/a | PLANNED   | future      |
 
-Cumulative explicit-constructor count after Phase 3: **18 UNVALIDATED**,
-plus a 0x10..0xFF `unk_bundle` catch-all so every 32-bit word in a command
-buffer still disassembles to *something*.
+Cumulative explicit-constructor count after Phase 3: **18 UNVALIDATED**.
+After Phase 5 (M3) the count rises to **38 UNVALIDATED** explicit
+constructors. The `unk_bundle` catch-all (0x10..0xFF for any opcode not
+otherwise claimed) keeps full byte-stream coverage so every 32-bit word
+in a command buffer still disassembles to *something*.
 
 ## M1 — Speculative bundle + descriptor framework  (COMPLETE — Phase 2)
 
@@ -125,23 +127,31 @@ buffer still disassembles to *something*.
   cleanly; 33 tests pass; every opcode row in `docs/opcodes.csv` carries
   `source="UNVALIDATED-<key>"`.
 
-## M3 — Matmul + activation expansion  (PLANNED)
+## M3 — Matmul + activation/pool/elementwise expansion  (COMPLETE — Phase 5)
 
-- **Family:** matrix multiply descriptor expansion and the broader
-  activation function family.
-- **Count target:** ~12 UNVALIDATED constructors, split:
-  - `matmul.relu`, `matmul.gelu` — fused matmul + activation (2)
-  - `matmul_transposed` — transpose-A / transpose-B variants (2)
-  - `matmul_quantized` — int8 PT/PC and int4 PC matmul (2)
-  - `relu6`, `prelu`, `silu`, `sigmoid`, `tanh`, `softmax` — activation
-    primitives clustered (Hollemans hints) in opcode range 0x20..0x2F (6)
+- **Family:** matrix multiply descriptor expansion plus the broader
+  activation, pool, and elementwise primitive families.
+- **Count:** 20 new UNVALIDATED constructors:
+  - Matmul (6): `matmul.relu` (0x05/op_flags=0x10), `matmul.gelu`
+    (0x05/op_flags=0x20), `matmul_transposed` (0x05/op_flags=0x40),
+    `matmul_quantized` (0x11), `matmul_depthwise` (0x12),
+    `matmul_batched` (0x13).
+  - Activation (6): `gelu` (0x20), `sigmoid` (0x21), `tanh` (0x22),
+    `leaky_relu` (0x23), `softmax` (0x24), `silu` (0x25).
+  - Pool (3): `pool_avg` (0x26), `pool_global` (0x27), `pool_l2` (0x28).
+  - Elementwise (8): `elw_add` (0x30), `elw_mul` (0x31), `elw_sub` (0x32),
+    `elw_div` (0x33), `elw_min` (0x34), `elw_max` (0x35),
+    `elw_quantize` (0x36), `elw_dequantize` (0x37).
+- **Length:**
+  - 4-byte header-only forms for all activation / pool / elementwise.
+  - 8-byte forms for all matmul variants (32-bit bundle header +
+    32-bit `matmul_desc_word`).
 - **Source:**
-  - Matmul descriptor fields: UNVALIDATED-tinygrad (tinygrad observes
-    matmul issue paths but does not publish bit-exact decode).
-  - Fused-activation matmul: UNVALIDATED-hollance (Hollemans writes that
-    Core ML lowers `Gemm + Activation` into a single ANE primitive).
-  - Activation enumeration: UNVALIDATED-coreml (Core ML's
-    `ActivationParams` enum order, mapped speculatively).
+  - Matmul descriptor fields: UNVALIDATED-tinygrad.
+  - Fused-activation matmul: UNVALIDATED-hollance.
+  - Activation enumeration: UNVALIDATED-coreml + UNVALIDATED-hollance.
+  - Pool family: UNVALIDATED-hollance + UNVALIDATED-coreml.
+  - Elementwise family: UNVALIDATED-hollance + UNVALIDATED-coreml.
 - **Validates if:** same as M2 — `H11ANE.kext` byte-exact RE, OR a
   tinygrad round-trip oracle that emits a known matmul layer and lets us
   compare bytes.
@@ -149,11 +159,23 @@ buffer still disassembles to *something*.
   workloads (M3+ "Apple Intelligence" foundation models) are dominated by
   matmul + softmax + gelu — without M3 validated, decompiling a real
   Core ML transformer is impossible.
-- **Topic files affected:** `ane_matmul.sinc` (grows from 1 to ~6
-  constructors); `ane_activation.sinc` (currently has only `relu`, grows
-  to 7+). `ane_base.sinc` may need a `matmul_desc_word` token if matmul
-  descriptors do not share the conv `desc_word` layout (likely they
-  don't, given different field needs).
+- **What is shipped:**
+  - New `matmul_desc_word(32)` token in `ane_base.sinc` with 10 named
+    fields (M/N/K dims, transpose-A/B, accumulator mode, qmode, fused
+    activation selector, batch hint, descriptor extension).
+  - 8 matmul subtables (`MmShape`, `MmTransA`, `MmTransB`, `MmAcc`,
+    `MmQMode`, `MmActSel`, `MmBatch`).
+  - 6 new matmul constructors in `ane_matmul.sinc`.
+  - 6 new activation constructors in `ane_activation.sinc`.
+  - 3 new pool constructors in `ane_pool.sinc`.
+  - 8 new elementwise constructors in `ane_elementwise.sinc`.
+  - Every M3 row in `docs/opcodes.csv` tagged
+    `source="UNVALIDATED-<key>"`.
+  - `test_decode_coverage.py` extended with an M3 set test and an
+    "every row must be UNVALIDATED" guard.
+- **Exit criteria (met):** all four per-generation slaspecs compile
+  cleanly; 32 tests pass; every opcode row in `docs/opcodes.csv` carries
+  `source="UNVALIDATED-<key>"` (enforced by test).
 
 ## M4 — DMA + cross-engine synchronization  (PLANNED)
 

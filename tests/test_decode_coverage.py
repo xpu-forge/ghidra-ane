@@ -36,6 +36,47 @@ class TestOpcodeTable:
         for opc in [0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x09, 0x0A]:
             assert opc in table, f"M1 opcode 0x{opc:02X} missing from table"
 
+    def test_opcode_table_has_m2_conv_set(self, opcodes_csv_path):
+        table = load_opcode_table(opcodes_csv_path)
+        # M2 expanded conv constructors (all UNVALIDATED).
+        for opc in [0x08, 0x0B, 0x0C, 0x0D, 0x0E, 0x0F]:
+            assert opc in table, f"M2 opcode 0x{opc:02X} missing from table"
+
+    def test_opcode_table_has_m3_set(self, opcodes_csv_path):
+        table = load_opcode_table(opcodes_csv_path)
+        # M3 matmul + activation + pool + elementwise expansion
+        # (all UNVALIDATED).
+        m3_opcodes = [
+            # matmul family
+            0x11, 0x12, 0x13,
+            # activation family
+            0x20, 0x21, 0x22, 0x23, 0x24, 0x25,
+            # pool family
+            0x26, 0x27, 0x28,
+            # elementwise family
+            0x30, 0x31, 0x32, 0x33, 0x34, 0x35, 0x36, 0x37,
+        ]
+        for opc in m3_opcodes:
+            assert opc in table, f"M3 opcode 0x{opc:02X} missing from table"
+
+    def test_all_opcodes_are_unvalidated(self, opcodes_csv_path):
+        """Every row in opcodes.csv MUST carry an UNVALIDATED-* source tag.
+
+        The ANE has no public reference disassembler. If a row ever lands
+        without UNVALIDATED-* tagging it would mis-represent the speculative
+        status of this module.
+        """
+        with open(opcodes_csv_path, newline="") as f:
+            reader = csv.DictReader(f)
+            for row in reader:
+                if not row.get("opcode_hex", "").startswith("0x"):
+                    continue
+                source = row.get("source", "")
+                assert source.startswith("UNVALIDATED-"), (
+                    f"opcode {row['opcode_hex']} ({row.get('mnemonic')}) "
+                    f"has source={source!r}; expected UNVALIDATED-*"
+                )
+
     def test_opcode_table_matches_csv(self, opcodes_csv_path):
         table = load_opcode_table(opcodes_csv_path)
         with open(opcodes_csv_path, newline="") as f:

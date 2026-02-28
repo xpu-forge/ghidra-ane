@@ -1,16 +1,96 @@
 # ============================================================================
 # Apple Neural Engine — Activation primitives (UNVALIDATED)
 #
-# Hollemans teardown suggests activations are often fused into the preceding
-# MAC primitive via a "fused activation" descriptor field. Standalone
-# activation primitives still exist (observed in `ane_recon` traces) for
-# layers whose MAC fusion was not selected by the compiler.
+# ALL constructors in this file are UNVALIDATED — no public reference
+# disassembler exists for any ANE generation. Opcode values, bit positions,
+# and field widths are speculation derived from Hollemans, tinygrad, and
+# Asahi public RE writeups. Treat numeric values as placeholders pending an
+# Apple-internal validation oracle.
 #
-# Placeholder opcodes:
-#   0x06 = activation_relu
-#   (Future: GELU, sigmoid, tanh — opcode space TBD)
+# Hollemans teardown suggests activations are often fused into the preceding
+# MAC primitive via the conv/matmul descriptor's `act_sel` / `mm_act_sel`
+# field. Standalone activation primitives still exist (observed in
+# `ane_recon` traces) for layers whose MAC fusion was not selected by the
+# compiler — those are the constructors below.
+#
+# Placeholder opcodes used in this file:
+#   M1 (preserved):
+#     0x06 = relu
+#   M3 (added now; opcodes 0x20..0x25):
+#     0x20 = gelu
+#     0x21 = sigmoid
+#     0x22 = tanh
+#     0x23 = leaky_relu
+#     0x24 = softmax
+#     0x25 = silu
+#
+# Source: UNVALIDATED-coreml (Core ML's `ActivationParams` enum order
+# guesses the per-opcode mapping; the real ANE opcode space for standalone
+# activations is opaque), UNVALIDATED-hollance (Hollemans enumerates the
+# activation set ANE supports but does not enumerate opcodes).
 # ============================================================================
+
+# ----------------------------------------------------------------------------
+# M1 (preserved): header-only ReLU.
+# ----------------------------------------------------------------------------
 
 :relu  DescIdx  is opcode=0x06 & DescIdx & op_flags=0 & reserved=0 {
     AneActivationReLU(desc_input, desc_output);
+}
+
+# ----------------------------------------------------------------------------
+# M3 (NEW, UNVALIDATED): standalone activation primitives in opcode range
+# 0x20..0x25. Each is a 4-byte header-only form whose semantics are the
+# AneActivation pcodeop (or a typed variant where one exists).
+# ----------------------------------------------------------------------------
+
+# gelu — Gaussian Error Linear Unit, standalone form (header-only).
+# Source: UNVALIDATED-hollance (GELU is the dominant transformer-FFN
+# activation; ANE-routed Apple-Intelligence models hit this path heavily).
+# TODO(validation-oracle): determine whether ANE GELU is exact GELU or the
+# tanh-approximation that many ML accelerators implement instead.
+:gelu  DescIdx  is opcode=0x20 & DescIdx & op_flags=0 & reserved=0 {
+    AneActivationGELU(desc_input, desc_output);
+}
+
+# sigmoid — logistic sigmoid, standalone form (header-only).
+# Source: UNVALIDATED-coreml (Core ML's activation enum lists sigmoid as a
+# first-class primitive; ANE support is mentioned in Hollemans writeups).
+:sigmoid  DescIdx  is opcode=0x21 & DescIdx & op_flags=0 & reserved=0 {
+    AneActivation(desc_input, desc_output);
+}
+
+# tanh — hyperbolic tangent, standalone form (header-only).
+# Source: UNVALIDATED-coreml (Core ML activation enum lists tanh).
+:tanh  DescIdx  is opcode=0x22 & DescIdx & op_flags=0 & reserved=0 {
+    AneActivation(desc_input, desc_output);
+}
+
+# leaky_relu — leaky ReLU with a per-channel or per-tensor slope (header-only).
+# Source: UNVALIDATED-hollance (leaky_relu is a Core ML primitive; the slope
+# parameter lives in the activation descriptor pointed at by `DescIdx`).
+# TODO(validation-oracle): determine whether `prelu` and `leaky_relu` share
+# an opcode and differ only in slope-broadcast mode.
+:leaky_relu  DescIdx  is opcode=0x23 & DescIdx & op_flags=0 & reserved=0 {
+    AneActivation(desc_input, desc_output);
+}
+
+# softmax — softmax along a configurable axis (header-only).
+# Source: UNVALIDATED-hollance (softmax is the critical attention-block
+# primitive; Hollemans lists it as one of the few activation ops with a
+# dedicated ANE dispatch slot rather than MAC fusion).
+# TODO(validation-oracle): softmax requires an axis selector that does not
+# fit in the 4-byte header — a real softmax may actually be an 8-byte form
+# whose second word carries the axis index plus numerically-stable-softmax
+# flags. Modeled here as header-only pending evidence.
+:softmax  DescIdx  is opcode=0x24 & DescIdx & op_flags=0 & reserved=0 {
+    AneActivation(desc_input, desc_output);
+}
+
+# silu — Sigmoid Linear Unit (a.k.a. Swish), standalone form (header-only).
+# Source: UNVALIDATED-coreml (Core ML 7+ activation enum; SiLU is the
+# dominant activation in Llama-style transformer FFN blocks routed to ANE
+# by Apple-Intelligence foundation models).
+:silu  DescIdx  is opcode=0x25 & DescIdx & op_flags=0 & reserved=0 {
+    AneActivation(desc_input, desc_output);
 }

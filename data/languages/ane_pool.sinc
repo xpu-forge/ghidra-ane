@@ -1,11 +1,65 @@
 # ============================================================================
 # Apple Neural Engine — Pooling primitives (UNVALIDATED)
 #
-# Placeholder opcodes:
-#   0x07 = pool_max
-#   0x08 = pool_avg  (declared but not bound to a constructor in M1)
+# ALL constructors in this file are UNVALIDATED — no public reference
+# disassembler exists for any ANE generation. Opcode values, bit positions,
+# and field widths are speculation derived from Hollemans, tinygrad, and
+# Asahi public RE writeups. Treat numeric values as placeholders pending an
+# Apple-internal validation oracle.
+#
+# Placeholder opcodes used in this file:
+#   M1 (preserved):
+#     0x07 = pool_max
+#   M3 (added now; opcodes 0x26..0x28):
+#     0x26 = pool_avg
+#     0x27 = pool_global
+#     0x28 = pool_l2
+#
+# Source: UNVALIDATED-hollance (pooling layer set), UNVALIDATED-coreml
+# (Core ML's pooling-type enum supplies the standalone op family).
 # ============================================================================
+
+# ----------------------------------------------------------------------------
+# M1 (preserved): header-only max-pool.
+# ----------------------------------------------------------------------------
 
 :pool_max  DescIdx  is opcode=0x07 & DescIdx & op_flags=0 & reserved=0 {
     AnePoolMax(desc_input, desc_output);
+}
+
+# ----------------------------------------------------------------------------
+# M3 (NEW, UNVALIDATED): expanded pooling family (header-only forms).
+# Kernel size / stride / padding live in the pooling descriptor pointed at
+# by `DescIdx`; we do not surface them inline at this milestone (a future
+# milestone could promote pooling to an 8-byte form sharing the conv
+# `desc_word` layout).
+# ----------------------------------------------------------------------------
+
+# pool_avg — average pooling (header-only).
+# Source: UNVALIDATED-hollance (Core ML's AveragePooling layer; ANE-routed
+# equivalent observed in classification-model traces).
+# TODO(validation-oracle): determine whether average pooling on ANE
+# includes-padding or excludes-padding by default; Hollemans does not say.
+:pool_avg  DescIdx  is opcode=0x26 & DescIdx & op_flags=0 & reserved=0 {
+    AnePoolAvg(desc_input, desc_output);
+}
+
+# pool_global — global pooling (average across all spatial dims, header-only).
+# Used heavily as the last spatial reduction before the classifier head.
+# Source: UNVALIDATED-coreml (Core ML's GlobalPooling layer).
+# TODO(validation-oracle): determine whether global-max and global-average
+# share `pool_global` (with a descriptor-flag selector) or have separate
+# opcodes.
+:pool_global  DescIdx  is opcode=0x27 & DescIdx & op_flags=0 & reserved=0 {
+    AnePoolAvg(desc_input, desc_output);
+}
+
+# pool_l2 — L2 pooling (sqrt of sum-of-squares within window, header-only).
+# Source: UNVALIDATED-coreml (Core ML's L2Pooling layer; rare in production
+# but present in the public enum).
+# TODO(validation-oracle): the dedicated opcode is speculative — Apple may
+# implement L2 pooling as a sequence (elw_mul -> pool_avg -> sqrt) rather
+# than a single primitive.
+:pool_l2  DescIdx  is opcode=0x28 & DescIdx & op_flags=0 & reserved=0 {
+    AnePoolAvg(desc_input, desc_output);
 }

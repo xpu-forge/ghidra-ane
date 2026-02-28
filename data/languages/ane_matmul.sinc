@@ -1,10 +1,127 @@
 # ============================================================================
 # Apple Neural Engine — Matrix multiply primitives (UNVALIDATED)
 #
-# Placeholder opcode:
-#   0x05 = matmul_descriptor
+# ALL constructors in this file are UNVALIDATED — no public reference
+# disassembler exists for any ANE generation. Opcode values, bit positions,
+# and field widths are speculation derived from Hollemans, tinygrad, and
+# Asahi public RE writeups. Treat numeric values as placeholders pending an
+# Apple-internal validation oracle.
+#
+# Placeholder opcodes used in this file:
+#   M1 (preserved):
+#     0x05                          = matmul                 (header-only)
+#   M3 (added now):
+#     0x05 op_flags=0x10            = matmul.relu            (8-byte; fused)
+#     0x05 op_flags=0x20            = matmul.gelu            (8-byte; fused)
+#     0x05 op_flags=0x40            = matmul_transposed      (8-byte; tA/tB)
+#     0x11                          = matmul_quantized       (8-byte; int8/int4)
+#     0x12                          = matmul_depthwise       (8-byte; row-wise)
+#     0x13                          = matmul_batched         (8-byte; B*M*N*K)
+#
+# Source: UNVALIDATED-tinygrad (matmul descriptor field set observed but no
+# byte-exact decode published), UNVALIDATED-hollance (fused-activation matmul
+# is documented in Hollemans's writeups as a single ANE primitive).
+#
+# TODO(validation-oracle): all matmul forms below collapse into the same
+# AneMatMul pcodeop — once descriptor layout is RE'd, replace each call
+# with real (M, N, K, dtype) operands.
 # ============================================================================
 
+# ----------------------------------------------------------------------------
+# M1 (preserved): 4-byte header-only matmul.
+# ----------------------------------------------------------------------------
+
 :matmul  DescIdx  is opcode=0x05 & DescIdx & op_flags=0 & reserved=0 {
+    AneMatMul(desc_input, desc_weight, desc_output);
+}
+
+# ----------------------------------------------------------------------------
+# M3 (NEW, UNVALIDATED): 8-byte forms with inline matmul descriptor word.
+# Each constructor below consumes 8 bytes: 32-bit bundle header + 32-bit
+# `matmul_desc_word`. The `matmul_desc_word` token is defined in
+# ane_base.sinc and exposes named field views for M/N/K dims, transpose
+# bits, accumulator mode, quantization mode, fused activation, and batching.
+# ----------------------------------------------------------------------------
+
+# matmul.relu — fused matmul + ReLU (8-byte form).
+# Source: UNVALIDATED-hollance (Core ML lowers `Gemm + ReLU` into one ANE
+# primitive when the MAC unit's fused-activation slot can accept it).
+:matmul.relu  DescIdx, MmShape, MmTransA, MmTransB, MmAcc, MmQMode  is
+        opcode=0x05 & op_flags=0x10 & reserved=0 & DescIdx ;
+        MmShape & MmTransA & MmTransB & MmAcc & MmQMode
+        & mm_act_sel=1 & mm_batch=0 & mm_ext=0 {
+    AneDescriptorLoad();
+    AneMatMul(desc_input, desc_weight, desc_output);
+    AneActivationReLU(desc_output);
+}
+
+# matmul.gelu — fused matmul + GELU (8-byte form).
+# Source: UNVALIDATED-hollance (transformer FFN blocks: `Linear + GELU`
+# routinely fused). Critical for M-series Apple-Intelligence workloads.
+:matmul.gelu  DescIdx, MmShape, MmTransA, MmTransB, MmAcc, MmQMode  is
+        opcode=0x05 & op_flags=0x20 & reserved=0 & DescIdx ;
+        MmShape & MmTransA & MmTransB & MmAcc & MmQMode
+        & mm_act_sel=4 & mm_batch=0 & mm_ext=0 {
+    AneDescriptorLoad();
+    AneMatMul(desc_input, desc_weight, desc_output);
+    AneActivationGELU(desc_output);
+}
+
+# matmul_transposed — matmul with explicit transpose-A and transpose-B
+# selectors surfaced in disassembly (8-byte form).
+# Source: UNVALIDATED-tinygrad (tinygrad observes that transpose is encoded
+# as descriptor flags rather than a separate transpose op preceding matmul).
+# TODO(validation-oracle): confirm whether transpose-A and transpose-B are
+# distinct descriptor bits or a single 2-bit selector.
+:matmul_transposed  DescIdx, MmShape, MmTransA, MmTransB, MmAcc, MmQMode, MmActSel  is
+        opcode=0x05 & op_flags=0x40 & reserved=0 & DescIdx ;
+        MmShape & MmTransA & MmTransB & MmAcc & MmQMode & MmActSel
+        & mm_batch=0 & mm_ext=0 {
+    AneDescriptorLoad();
+    AneMatMul(desc_input, desc_weight, desc_output);
+}
+
+# matmul_quantized — int8 per-tensor / per-channel and int4 per-channel
+# matmul (8-byte form). The dedicated opcode reflects Hollemans's
+# observation that quantized matmul has a separate dispatch slot.
+# Source: UNVALIDATED-tinygrad (tinygrad notes that int8 matmul on ANE
+# dispatches through a distinct command path).
+# TODO(validation-oracle): determine whether the quantization mode is
+# carried in `mm_qmode` (as modeled) or in a separate scale-descriptor
+# pointed at by `desc_aux`.
+:matmul_quantized  DescIdx, MmShape, MmTransA, MmTransB, MmAcc, MmQMode  is
+        opcode=0x11 & op_flags=0 & reserved=0 & DescIdx ;
+        MmShape & MmTransA & MmTransB & MmAcc & MmQMode
+        & mm_act_sel=0 & mm_batch=0 & mm_ext=0 {
+    AneDescriptorLoad();
+    AneMatMul(desc_input, desc_weight, desc_output);
+}
+
+# matmul_depthwise — row-wise matmul (each output row uses an independent
+# weight row), the matmul analogue of depthwise conv (8-byte form).
+# Source: UNVALIDATED-hollance (Hollemans mentions Core ML occasionally
+# lowers MoE-style routed Gemm to a depthwise-matmul dispatch slot).
+# TODO(validation-oracle): this opcode is speculative — Apple may instead
+# encode this via `matmul_transposed` with an extra descriptor bit.
+:matmul_depthwise  DescIdx, MmShape, MmAcc, MmQMode  is
+        opcode=0x12 & op_flags=0 & reserved=0 & DescIdx ;
+        MmShape & MmAcc & MmQMode
+        & mm_trans_a=0 & mm_trans_b=0 & mm_act_sel=0 & mm_batch=0 & mm_ext=0 {
+    AneDescriptorLoad();
+    AneMatMul(desc_input, desc_weight, desc_output);
+}
+
+# matmul_batched — batched matrix multiply (B * M * N * K) with an explicit
+# batch-axis hint (8-byte form). Used for transformer attention
+# (batched Q*K^T and batched softmax(...)*V matmuls).
+# Source: UNVALIDATED-hollance (Hollemans's transformer-on-ANE writeup
+# describes batched matmul as the dominant attention primitive).
+# TODO(validation-oracle): `mm_batch` here carries log2(batch) — real
+# encoding likely uses a wider field allowing arbitrary B.
+:matmul_batched  DescIdx, MmShape, MmTransA, MmTransB, MmAcc, MmQMode, MmActSel, MmBatch  is
+        opcode=0x13 & op_flags=0 & reserved=0 & DescIdx ;
+        MmShape & MmTransA & MmTransB & MmAcc & MmQMode & MmActSel & MmBatch
+        & mm_ext=0 {
+    AneDescriptorLoad();
     AneMatMul(desc_input, desc_weight, desc_output);
 }

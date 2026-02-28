@@ -4,7 +4,7 @@ opcode_hex,opcode_dec,mnemonic,category,operands,description,source
 0x02,2,bundle_end,flow,desc_idx,Speculative bundle-end marker,UNVALIDATED-tinygrad
 0x03,3,conv2d,conv,"desc_idx [,kern,stride,pad,act,qmode]","Speculative 2D convolution; M2 adds 8-byte fused variants conv2d.relu (op_flags=0x10) and conv2d.gelu (op_flags=0x20)",UNVALIDATED-hollance
 0x04,4,dconv2d,conv,desc_idx,Speculative depthwise / grouped convolution,UNVALIDATED-hollance
-0x05,5,matmul,matmul,desc_idx,Speculative matrix multiply descriptor reference,UNVALIDATED-tinygrad
+0x05,5,matmul,matmul,"desc_idx [,shape,trans,acc,qmode]","Speculative matmul; M3 adds 8-byte fused variants matmul.relu (op_flags=0x10), matmul.gelu (op_flags=0x20), matmul_transposed (op_flags=0x40)",UNVALIDATED-tinygrad
 0x06,6,relu,activation,desc_idx,Speculative ReLU activation descriptor reference,UNVALIDATED-hollance
 0x07,7,pool_max,pool,desc_idx,Speculative max-pool descriptor reference,UNVALIDATED-hollance
 0x08,8,conv1d,conv,"desc_idx,kern,stride,pad,qmode","M2: 8-byte form 1D convolution descriptor",UNVALIDATED-hollance
@@ -15,3 +15,23 @@ opcode_hex,opcode_dec,mnemonic,category,operands,description,source
 0x0D,13,conv_transposed,conv,"desc_idx,kern,stride,pad,act,qmode","M2: 8-byte form transposed convolution / deconv",UNVALIDATED-hollance
 0x0E,14,conv_grouped,conv,"desc_idx,kern,stride,pad,act,qmode,group","M2: 8-byte form grouped convolution with log2 group count",UNVALIDATED-tinygrad
 0x0F,15,conv2d_dilated,conv,"desc_idx,kern,stride,pad,dil,act,qmode","M2: 8-byte form dilated 2D convolution with explicit dilation",UNVALIDATED-hollance
+0x11,17,matmul_quantized,matmul,"desc_idx,shape,trans,acc,qmode","M3: 8-byte form int8/int4 quantized matmul",UNVALIDATED-tinygrad
+0x12,18,matmul_depthwise,matmul,"desc_idx,shape,acc,qmode","M3: 8-byte form row-wise / depthwise matmul",UNVALIDATED-hollance
+0x13,19,matmul_batched,matmul,"desc_idx,shape,trans,acc,qmode,act,batch","M3: 8-byte form batched matmul (B*M*N*K) for transformer attention",UNVALIDATED-hollance
+0x20,32,gelu,activation,desc_idx,"M3: standalone GELU activation",UNVALIDATED-hollance
+0x21,33,sigmoid,activation,desc_idx,"M3: standalone sigmoid activation",UNVALIDATED-coreml
+0x22,34,tanh,activation,desc_idx,"M3: standalone tanh activation",UNVALIDATED-coreml
+0x23,35,leaky_relu,activation,desc_idx,"M3: standalone leaky ReLU activation",UNVALIDATED-hollance
+0x24,36,softmax,activation,desc_idx,"M3: standalone softmax activation (axis lives in descriptor)",UNVALIDATED-hollance
+0x25,37,silu,activation,desc_idx,"M3: standalone SiLU / Swish activation",UNVALIDATED-coreml
+0x26,38,pool_avg,pool,desc_idx,"M3: standalone average pooling",UNVALIDATED-hollance
+0x27,39,pool_global,pool,desc_idx,"M3: standalone global pooling (average across spatial dims)",UNVALIDATED-coreml
+0x28,40,pool_l2,pool,desc_idx,"M3: standalone L2 pooling",UNVALIDATED-coreml
+0x30,48,elw_add,elementwise,desc_idx,"M3: elementwise add (residual / skip-connection sum)",UNVALIDATED-hollance
+0x31,49,elw_mul,elementwise,desc_idx,"M3: elementwise multiply (gating / mask application)",UNVALIDATED-hollance
+0x32,50,elw_sub,elementwise,desc_idx,"M3: elementwise subtract",UNVALIDATED-coreml
+0x33,51,elw_div,elementwise,desc_idx,"M3: elementwise divide (layer-norm denominator)",UNVALIDATED-coreml
+0x34,52,elw_min,elementwise,desc_idx,"M3: elementwise minimum",UNVALIDATED-coreml
+0x35,53,elw_max,elementwise,desc_idx,"M3: elementwise maximum",UNVALIDATED-coreml
+0x36,54,elw_quantize,elementwise,desc_idx,"M3: fp -> int8 / int4 quantization (scale+zp in descriptor)",UNVALIDATED-coreml
+0x37,55,elw_dequantize,elementwise,desc_idx,"M3: int8 / int4 -> fp dequantization",UNVALIDATED-coreml

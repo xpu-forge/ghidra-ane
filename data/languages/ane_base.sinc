@@ -270,3 +270,48 @@ GroupLg2: "g2^"^group_lg2           is group_lg2 { }
 # Note: dma_pre / dma_post fields exist on desc_word but are reserved for an
 # M4 (DMA) constructor that surfaces them as a `DmaHooks` subtable. Kept out
 # of M2 to avoid the SLEIGH unreferenced-subtable warning.
+
+# ----------------------------------------------------------------------------
+# Matmul descriptor word (UNVALIDATED — added in M3).
+#
+# tinygrad's `extra/accel/ane` notes indicate matmul issue paths carry a
+# distinct descriptor shape from conv: instead of kernel/stride/padding the
+# matmul descriptor must encode M, N, K dimensions (or log2 thereof),
+# accumulator mode (fp16 / fp32 / int32), transpose-A / transpose-B bits,
+# quantization mode, and optionally a fused activation selector. Apple's
+# real layout is opaque; the packing below is a working hypothesis sized to
+# fit in a single 32-bit word so the existing 8-byte bundle form is reused.
+#
+# Source: UNVALIDATED-tinygrad (matmul descriptor field set),
+#         UNVALIDATED-hollance (fused-activation matmul observation).
+# ----------------------------------------------------------------------------
+define token matmul_desc_word(32)
+    mm_m_lg2    = (0,4)     # 5-bit log2(M)       (TODO: real encoding unknown)
+    mm_n_lg2    = (5,9)     # 5-bit log2(N)       (TODO: real encoding unknown)
+    mm_k_lg2    = (10,14)   # 5-bit log2(K)       (TODO: real encoding unknown)
+    mm_trans_a  = (15,15)   # 1-bit transpose A   (TODO: speculative)
+    mm_trans_b  = (16,16)   # 1-bit transpose B   (TODO: speculative)
+    mm_acc_mode = (17,19)   # 3-bit accumulator mode (fp16/fp32/bf16/int32/...)
+    mm_qmode    = (20,22)   # 3-bit quantization mode (same enum as conv qmode)
+    mm_act_sel  = (23,26)   # 4-bit fused activation selector (same as conv act_sel)
+    mm_batch    = (27,29)   # 3-bit batch-axis flag (0=none, else log2 batch)
+    mm_ext      = (30,31)   # 2-bit descriptor extension/version (TODO)
+;
+
+# Display attaches for mm_acc_mode (UNVALIDATED — guesses from Core ML's
+# Espresso accumulator type enum; ANE mapping is opaque).
+attach names mm_acc_mode [
+    "fp16"  "fp32"  "bf16"  "int32"
+    "fp16x2" "int8x4" "acc6" "acc7"
+];
+
+# Subtables emitting matmul field views in disassembly.
+MmShape:  "m2^"^mm_m_lg2^"n2^"^mm_n_lg2^"k2^"^mm_k_lg2 is mm_m_lg2 & mm_n_lg2 & mm_k_lg2 { }
+MmTransA: "tA"                  is mm_trans_a=1 { }
+MmTransA: ""                    is mm_trans_a=0 { }
+MmTransB: "tB"                  is mm_trans_b=1 { }
+MmTransB: ""                    is mm_trans_b=0 { }
+MmAcc:    "acc:"^mm_acc_mode    is mm_acc_mode { }
+MmQMode:  "q:"^mm_qmode         is mm_qmode { }
+MmActSel: "act:"^mm_act_sel     is mm_act_sel { }
+MmBatch:  "b2^"^mm_batch        is mm_batch { }

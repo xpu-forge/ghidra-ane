@@ -1,6 +1,88 @@
 # ============================================================================
 # Apple Neural Engine — Elementwise primitives (UNVALIDATED)
 #
-# Placeholder: no M1 constructors here. Reserved for elementwise add / mul /
-# sub / div / max / min descriptors discovered in future generations.
+# ALL constructors in this file are UNVALIDATED — no public reference
+# disassembler exists for any ANE generation. Opcode values, bit positions,
+# and field widths are speculation derived from Hollemans, tinygrad, and
+# Asahi public RE writeups. Treat numeric values as placeholders pending an
+# Apple-internal validation oracle.
+#
+# Placeholder opcodes used in this file (M3, added now):
+#   0x30 = elw_add
+#   0x31 = elw_mul
+#   0x32 = elw_sub
+#   0x33 = elw_div
+#   0x34 = elw_min
+#   0x35 = elw_max
+#   0x36 = elw_quantize    (fp -> int8 / int4 / packed quantize)
+#   0x37 = elw_dequantize  (int8 / int4 / packed -> fp)
+#
+# Source: UNVALIDATED-hollance (Hollemans's writeups list the elementwise
+# family as a distinct ANE dispatch slot, alongside the MAC engine).
+# UNVALIDATED-coreml (Core ML's `ElementwiseOpType` enum supplies the
+# canonical set of primitives).
+#
+# The binary elementwise ops (add/mul/sub/div/min/max) take two input
+# descriptors (broadcast-compatible) and produce one output descriptor.
+# We model them all with the same `AneElementwise` pcodeop pending
+# validation oracle. quantize / dequantize are unary forms that change
+# the dtype of the activation tensor.
 # ============================================================================
+
+# elw_add — elementwise add (header-only).
+# Source: UNVALIDATED-hollance (residual-block "skip + main path" sum
+# is the dominant elw_add usage on ANE-routed CNNs and transformers).
+:elw_add  DescIdx  is opcode=0x30 & DescIdx & op_flags=0 & reserved=0 {
+    AneElementwise(desc_input, desc_weight, desc_output);
+}
+
+# elw_mul — elementwise multiply (header-only).
+# Source: UNVALIDATED-hollance (gating in transformer FFN-with-SiLU
+# (`x * silu(x_gate)`) and attention-mask application both lower to this).
+:elw_mul  DescIdx  is opcode=0x31 & DescIdx & op_flags=0 & reserved=0 {
+    AneElementwise(desc_input, desc_weight, desc_output);
+}
+
+# elw_sub — elementwise subtract (header-only).
+# Source: UNVALIDATED-coreml (Core ML elementwise enum).
+:elw_sub  DescIdx  is opcode=0x32 & DescIdx & op_flags=0 & reserved=0 {
+    AneElementwise(desc_input, desc_weight, desc_output);
+}
+
+# elw_div — elementwise divide (header-only).
+# Source: UNVALIDATED-coreml (Core ML elementwise enum). Frequently used
+# in layer-norm (`x / sqrt(var + eps)`) when the compiler does not fuse
+# layer-norm into a single primitive.
+:elw_div  DescIdx  is opcode=0x33 & DescIdx & op_flags=0 & reserved=0 {
+    AneElementwise(desc_input, desc_weight, desc_output);
+}
+
+# elw_min — elementwise minimum (header-only).
+# Source: UNVALIDATED-coreml.
+:elw_min  DescIdx  is opcode=0x34 & DescIdx & op_flags=0 & reserved=0 {
+    AneElementwise(desc_input, desc_weight, desc_output);
+}
+
+# elw_max — elementwise maximum (header-only).
+# Source: UNVALIDATED-coreml. Used inside `relu(x) == max(x, 0)` when the
+# compiler does not lower ReLU into a dedicated activation primitive.
+:elw_max  DescIdx  is opcode=0x35 & DescIdx & op_flags=0 & reserved=0 {
+    AneElementwise(desc_input, desc_weight, desc_output);
+}
+
+# elw_quantize — fp -> int8 / int4 quantization (unary, header-only).
+# Scale and zero-point live in the descriptor pointed at by `DescIdx`.
+# Source: UNVALIDATED-coreml (Core ML's `QuantizeLayer`; routinely emitted
+# at activation boundaries when the model is partially quantized).
+# TODO(validation-oracle): determine whether quantize/dequantize share an
+# opcode with a direction flag, or have distinct opcodes (modeled here as
+# distinct).
+:elw_quantize  DescIdx  is opcode=0x36 & DescIdx & op_flags=0 & reserved=0 {
+    AneElementwise(desc_input, desc_output);
+}
+
+# elw_dequantize — int8 / int4 -> fp dequantization (unary, header-only).
+# Source: UNVALIDATED-coreml (Core ML's `DequantizeLayer`).
+:elw_dequantize  DescIdx  is opcode=0x37 & DescIdx & op_flags=0 & reserved=0 {
+    AneElementwise(desc_input, desc_output);
+}
