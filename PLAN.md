@@ -311,3 +311,106 @@ shipped through Phase 3:
 
 These cannot prevent misuse but make it hard for a downstream consumer to
 miss the status.
+
+## Validation infeasibility (read this before filing a "this looks wrong" issue)
+
+This section exists because the goal that motivated Phase 2-5 was
+"validated repos using emulation/simulation tools". For most accelerator
+ISAs in the sister repos that goal is achievable: AMDGPU has `llvm-mc`,
+Hexagon has `qemu-hexagon`, RVV has `spike`, Tenstorrent has `tt-llk`,
+etc. **For ANE it is not achievable**, and this section documents why so
+future contributors do not waste cycles re-running the investigation.
+
+### What we tried (or would try) and why it does not yield an oracle
+
+1. **Hollemans / `Apple Neural Engine: A Look Inside` series.** The
+   deepest public RE writeup on the ANE. Documents the existence of
+   bundles, descriptors, and several primitive families (conv, matmul,
+   pool, activation), and reports symbol strings observed in
+   `H11ANE.kext` and `ANECompiler.framework`. **However it does not
+   ship a disassembler** — no byte-level decode tables, no opcode-to-
+   bytes mapping, no published descriptor field offsets beyond a
+   handful of inferences. It is the source for our `UNVALIDATED-
+   hollance` tags but not a validation oracle.
+
+2. **geohot / tinygrad `extra/accel/ane`.** Contains the
+   `H11ANEInterface` driver-level submission code (Mach DriverKit
+   IOConnect calls) and can in principle submit an ANE program from
+   userspace. It does *not* disassemble the bytes it submits — it
+   treats the bundle as an opaque payload. A round-trip oracle
+   ("compile Core ML model → capture submitted bytes → diff against
+   SLEIGH disassembly") is *theoretically* constructible on top of
+   tinygrad, but tinygrad itself has never published the bytes-side of
+   such a round-trip. Source for our `UNVALIDATED-tinygrad` tags.
+
+3. **Asahi Linux ANE notes.** The Asahi project has reversed the AGX
+   GPU peripheral surface end-to-end but has done far less work on
+   ANE. What exists is hardware-block-level: doorbell registers,
+   interrupt status, command-buffer pointer registers. None of it is
+   ISA-level. Useful for the M4 sync-primitive milestone, not for
+   M1-M3 instruction validation.
+
+4. **Core ML / Espresso framework dtrace probes.** Running the macOS
+   Core ML stack under dtrace yields op names (`Conv2DLayer`,
+   `MatMulLayer`, `GeluLayer`, etc.) and tensor shapes at the framework
+   boundary, but the trace stops *before* the Espresso → ANE bundle
+   lowering. We get the same information the public Core ML SPI
+   exposes, not the bytecode.
+
+5. **`H11ANE.kext` static analysis.** The kext binary is signed,
+   stripped, and contains heavy Objective-C runtime indirection
+   ("Espresso::ANEProgram", "_ZN8Espresso10ANEProgram...") that has
+   resisted full type recovery. A handful of descriptor *field offsets*
+   are reported by Hollemans; the *instruction encoding* path inside
+   `ANECompiler.framework` has not been recovered publicly.
+
+### What would unblock validation
+
+In ascending order of plausibility, descending order of completeness:
+
+- **Tier 1 — Apple internal disclosure.** A public release of the ANE
+  ISA, descriptor reference, and a vendor disassembler (or even just
+  the `Espresso::ANEProgram` C++ type info). There is no public signal
+  that Apple intends to ship this; Apple has historically not even
+  documented the ANE's *existence* in developer-facing material beyond
+  the Core ML compute-unit selector.
+- **Tier 2 — tinygrad-style round-trip RE oracle.** Submit a known
+  Core ML op → capture the exact bytes via tinygrad's
+  `H11ANEInterface` → diff against this module's SLEIGH disassembly.
+  tinygrad has the scaffolding but no published byte-exact corpus
+  paired with Core ML graph annotations. A single annotated 10-conv
+  MobileNet bundle would validate most of M2. This is the most
+  plausible near-term path and does not require Apple cooperation.
+- **Tier 3 — statistical RE on a large captured corpus.** Collect
+  enough (Core ML graph node → ANE bundle bytes) pairs that repeated
+  patterns yield high-confidence opcode and field assignments.
+  Requires a way to capture bundle bytes (tinygrad provides this) plus
+  a sufficiently varied model zoo to disambiguate fields.
+
+### Current acceptance criteria (in lieu of validation)
+
+Until at least one of the three tiers materializes, this module is
+"production-ready (scaffold)" only and accepts the following as a
+contract:
+
+1. Every row in `docs/opcodes.csv` carries an `UNVALIDATED-<source>`
+   tag pointing at a public artifact (Hollemans, tinygrad, coremltools,
+   Asahi). A row without a tag fails CI.
+2. `tests/test_decode_coverage.py::test_all_opcodes_are_unvalidated`
+   already enforces this invariant: it scans every row of
+   `docs/opcodes.csv` and asserts that the `source` column begins with
+   `UNVALIDATED-`. A future contributor cannot silently re-tag a row to
+   a non-UNVALIDATED source without breaking this test.
+3. `README.md` carries a bold **UNVALIDATED** warning at the top
+   stating that no constructor in this module has been diffed against a
+   reference disassembler.
+4. M2/M3 descriptor decoding routes through opaque pcodeops
+   (`AneDescriptorLoad`, `AneMatmulDescriptorLoad`) rather than fake
+   per-field loads, so a downstream decompiler cannot produce output
+   that looks validated at the field level.
+
+If you arrived here intending to "validate the ANE module against a
+real oracle", please first confirm that one of the tiers above has
+materialized. If not, the right contribution shape is to add public-
+source mnemonic coverage with a fresh `UNVALIDATED-*` tag — not to
+remove tags from existing rows.
