@@ -1,0 +1,955 @@
+{
+  "by_layer_type": {
+    "activation": {
+      "count": 7,
+      "fields": [
+        [
+          "attributes",
+          7
+        ],
+        [
+          "mode",
+          7
+        ],
+        [
+          "type",
+          7
+        ],
+        [
+          "alpha",
+          1
+        ],
+        [
+          "beta",
+          1
+        ]
+      ]
+    },
+    "batchnorm": {
+      "count": 1,
+      "fields": [
+        [
+          "C",
+          1
+        ],
+        [
+          "attributes",
+          1
+        ],
+        [
+          "blob_batchnorm_params",
+          1
+        ],
+        [
+          "type",
+          1
+        ]
+      ]
+    },
+    "convolution": {
+      "count": 1,
+      "fields": [
+        [
+          "C",
+          1
+        ],
+        [
+          "K",
+          1
+        ],
+        [
+          "Nx",
+          1
+        ],
+        [
+          "Ny",
+          1
+        ],
+        [
+          "attributes",
+          1
+        ],
+        [
+          "blob_biases",
+          1
+        ],
+        [
+          "blob_weights",
+          1
+        ],
+        [
+          "fused_relu",
+          1
+        ],
+        [
+          "fused_tanh",
+          1
+        ],
+        [
+          "has_batch_norm",
+          1
+        ],
+        [
+          "has_biases",
+          1
+        ],
+        [
+          "n_groups",
+          1
+        ],
+        [
+          "n_parallel",
+          1
+        ],
+        [
+          "pad_b",
+          1
+        ],
+        [
+          "pad_fill_mode",
+          1
+        ],
+        [
+          "pad_l",
+          1
+        ],
+        [
+          "pad_mode",
+          1
+        ],
+        [
+          "pad_r",
+          1
+        ],
+        [
+          "pad_t",
+          1
+        ],
+        [
+          "pad_value",
+          1
+        ],
+        [
+          "type",
+          1
+        ]
+      ]
+    },
+    "elementwise": {
+      "count": 1,
+      "fields": [
+        [
+          "alpha",
+          1
+        ],
+        [
+          "attributes",
+          1
+        ],
+        [
+          "beta",
+          1
+        ],
+        [
+          "fused_relu",
+          1
+        ],
+        [
+          "operation",
+          1
+        ],
+        [
+          "type",
+          1
+        ]
+      ]
+    },
+    "general_concat": {
+      "count": 1,
+      "fields": [
+        [
+          "attributes",
+          1
+        ],
+        [
+          "axis",
+          1
+        ],
+        [
+          "nd_mode",
+          1
+        ],
+        [
+          "type",
+          1
+        ]
+      ]
+    },
+    "general_padding": {
+      "count": 1,
+      "fields": [
+        [
+          "attributes",
+          1
+        ],
+        [
+          "pad_b",
+          1
+        ],
+        [
+          "pad_fill_mode",
+          1
+        ],
+        [
+          "pad_l",
+          1
+        ],
+        [
+          "pad_pad_mode",
+          1
+        ],
+        [
+          "pad_r",
+          1
+        ],
+        [
+          "pad_t",
+          1
+        ],
+        [
+          "pad_value",
+          1
+        ],
+        [
+          "type",
+          1
+        ]
+      ]
+    },
+    "inner_product": {
+      "count": 1,
+      "fields": [
+        [
+          "attributes",
+          1
+        ],
+        [
+          "blob_biases",
+          1
+        ],
+        [
+          "blob_weights",
+          1
+        ],
+        [
+          "has_biases",
+          1
+        ],
+        [
+          "has_prelu",
+          1
+        ],
+        [
+          "has_relu",
+          1
+        ],
+        [
+          "has_tanh",
+          1
+        ],
+        [
+          "nB",
+          1
+        ],
+        [
+          "nC",
+          1
+        ],
+        [
+          "type",
+          1
+        ]
+      ]
+    },
+    "pool": {
+      "count": 2,
+      "fields": [
+        [
+          "attributes",
+          2
+        ],
+        [
+          "average_count_exclude_padding",
+          2
+        ],
+        [
+          "avg_or_max",
+          2
+        ],
+        [
+          "pad_b",
+          2
+        ],
+        [
+          "pad_fill_mode",
+          2
+        ],
+        [
+          "pad_l",
+          2
+        ],
+        [
+          "pad_mode",
+          2
+        ],
+        [
+          "pad_r",
+          2
+        ],
+        [
+          "pad_t",
+          2
+        ],
+        [
+          "pad_value",
+          2
+        ],
+        [
+          "size_x",
+          2
+        ],
+        [
+          "size_y",
+          2
+        ],
+        [
+          "stride_x",
+          2
+        ],
+        [
+          "stride_y",
+          2
+        ],
+        [
+          "top_shape_style",
+          2
+        ],
+        [
+          "type",
+          2
+        ]
+      ]
+    },
+    "reshape": {
+      "count": 1,
+      "fields": [
+        [
+          "attributes",
+          1
+        ],
+        [
+          "dst_h",
+          1
+        ],
+        [
+          "dst_k",
+          1
+        ],
+        [
+          "dst_n",
+          1
+        ],
+        [
+          "dst_nd_rank",
+          1
+        ],
+        [
+          "dst_seq",
+          1
+        ],
+        [
+          "dst_w",
+          1
+        ],
+        [
+          "dynamic_shape",
+          1
+        ],
+        [
+          "mode",
+          1
+        ],
+        [
+          "type",
+          1
+        ],
+        [
+          "version",
+          1
+        ]
+      ]
+    },
+    "softmax_nd": {
+      "count": 1,
+      "fields": [
+        [
+          "attributes",
+          1
+        ],
+        [
+          "nd_axis",
+          1
+        ],
+        [
+          "type",
+          1
+        ]
+      ]
+    },
+    "topk": {
+      "count": 1,
+      "fields": [
+        [
+          "attributes",
+          1
+        ],
+        [
+          "axis",
+          1
+        ],
+        [
+          "num_k",
+          1
+        ],
+        [
+          "single_axis_topk",
+          1
+        ],
+        [
+          "type",
+          1
+        ]
+      ]
+    },
+    "transpose": {
+      "count": 1,
+      "fields": [
+        [
+          "attributes",
+          1
+        ],
+        [
+          "axis_h",
+          1
+        ],
+        [
+          "axis_k",
+          1
+        ],
+        [
+          "axis_n",
+          1
+        ],
+        [
+          "axis_seq",
+          1
+        ],
+        [
+          "axis_w",
+          1
+        ],
+        [
+          "type",
+          1
+        ]
+      ]
+    },
+    "upsample": {
+      "count": 1,
+      "fields": [
+        [
+          "align_corners",
+          1
+        ],
+        [
+          "attributes",
+          1
+        ],
+        [
+          "fractional_scaling_factor_x",
+          1
+        ],
+        [
+          "fractional_scaling_factor_y",
+          1
+        ],
+        [
+          "is_legacy_mode",
+          1
+        ],
+        [
+          "mode",
+          1
+        ],
+        [
+          "scaling_factor_x",
+          1
+        ],
+        [
+          "scaling_factor_y",
+          1
+        ],
+        [
+          "type",
+          1
+        ],
+        [
+          "use_fractional_scale_factors",
+          1
+        ]
+      ]
+    }
+  },
+  "by_op_tag": {
+    "synth::activation_leakyrelu": {
+      "layer_count": 1,
+      "layer_types": [
+        "activation"
+      ],
+      "layers": [
+        {
+          "fields": [
+            "alpha",
+            "attributes",
+            "mode",
+            "type"
+          ],
+          "type": "activation"
+        }
+      ],
+      "source": "<tmpdir>/synth/act_leakyrelu.mlmodel"
+    },
+    "synth::activation_linear": {
+      "layer_count": 1,
+      "layer_types": [
+        "activation"
+      ],
+      "layers": [
+        {
+          "fields": [
+            "attributes",
+            "beta",
+            "mode",
+            "type"
+          ],
+          "type": "activation"
+        }
+      ],
+      "source": "<tmpdir>/synth/act_linear.mlmodel"
+    },
+    "synth::activation_relu": {
+      "layer_count": 1,
+      "layer_types": [
+        "activation"
+      ],
+      "layers": [
+        {
+          "fields": [
+            "attributes",
+            "mode",
+            "type"
+          ],
+          "type": "activation"
+        }
+      ],
+      "source": "<tmpdir>/synth/act_relu.mlmodel"
+    },
+    "synth::activation_sigmoid": {
+      "layer_count": 1,
+      "layer_types": [
+        "activation"
+      ],
+      "layers": [
+        {
+          "fields": [
+            "attributes",
+            "mode",
+            "type"
+          ],
+          "type": "activation"
+        }
+      ],
+      "source": "<tmpdir>/synth/act_sigmoid.mlmodel"
+    },
+    "synth::activation_softplus": {
+      "layer_count": 1,
+      "layer_types": [
+        "activation"
+      ],
+      "layers": [
+        {
+          "fields": [
+            "attributes",
+            "mode",
+            "type"
+          ],
+          "type": "activation"
+        }
+      ],
+      "source": "<tmpdir>/synth/act_softplus.mlmodel"
+    },
+    "synth::activation_softsign": {
+      "layer_count": 1,
+      "layer_types": [
+        "activation"
+      ],
+      "layers": [
+        {
+          "fields": [
+            "attributes",
+            "mode",
+            "type"
+          ],
+          "type": "activation"
+        }
+      ],
+      "source": "<tmpdir>/synth/act_softsign.mlmodel"
+    },
+    "synth::activation_tanh": {
+      "layer_count": 1,
+      "layer_types": [
+        "activation"
+      ],
+      "layers": [
+        {
+          "fields": [
+            "attributes",
+            "mode",
+            "type"
+          ],
+          "type": "activation"
+        }
+      ],
+      "source": "<tmpdir>/synth/act_tanh.mlmodel"
+    },
+    "synth::argmax": {
+      "layer_count": 1,
+      "layer_types": [
+        "topk"
+      ],
+      "layers": [
+        {
+          "fields": [
+            "attributes",
+            "axis",
+            "num_k",
+            "single_axis_topk",
+            "type"
+          ],
+          "type": "topk"
+        }
+      ],
+      "source": "<tmpdir>/synth/am.mlmodel"
+    },
+    "synth::batchnorm": {
+      "layer_count": 1,
+      "layer_types": [
+        "batchnorm"
+      ],
+      "layers": [
+        {
+          "fields": [
+            "C",
+            "attributes",
+            "blob_batchnorm_params",
+            "type"
+          ],
+          "type": "batchnorm"
+        }
+      ],
+      "source": "<tmpdir>/synth/bn.mlmodel"
+    },
+    "synth::concat_nd": {
+      "layer_count": 1,
+      "layer_types": [
+        "general_concat"
+      ],
+      "layers": [
+        {
+          "fields": [
+            "attributes",
+            "axis",
+            "nd_mode",
+            "type"
+          ],
+          "type": "general_concat"
+        }
+      ],
+      "source": "<tmpdir>/synth/cat.mlmodel"
+    },
+    "synth::convolution_3x3": {
+      "layer_count": 1,
+      "layer_types": [
+        "convolution"
+      ],
+      "layers": [
+        {
+          "fields": [
+            "C",
+            "K",
+            "Nx",
+            "Ny",
+            "attributes",
+            "blob_biases",
+            "blob_weights",
+            "fused_relu",
+            "fused_tanh",
+            "has_batch_norm",
+            "has_biases",
+            "n_groups",
+            "n_parallel",
+            "pad_b",
+            "pad_fill_mode",
+            "pad_l",
+            "pad_mode",
+            "pad_r",
+            "pad_t",
+            "pad_value",
+            "type"
+          ],
+          "type": "convolution"
+        }
+      ],
+      "source": "<tmpdir>/synth/conv2d.mlmodel"
+    },
+    "synth::elementwise_add": {
+      "layer_count": 1,
+      "layer_types": [
+        "elementwise"
+      ],
+      "layers": [
+        {
+          "fields": [
+            "alpha",
+            "attributes",
+            "beta",
+            "fused_relu",
+            "operation",
+            "type"
+          ],
+          "type": "elementwise"
+        }
+      ],
+      "source": "<tmpdir>/synth/ew.mlmodel"
+    },
+    "synth::inner_product": {
+      "layer_count": 1,
+      "layer_types": [
+        "inner_product"
+      ],
+      "layers": [
+        {
+          "fields": [
+            "attributes",
+            "blob_biases",
+            "blob_weights",
+            "has_biases",
+            "has_prelu",
+            "has_relu",
+            "has_tanh",
+            "nB",
+            "nC",
+            "type"
+          ],
+          "type": "inner_product"
+        }
+      ],
+      "source": "<tmpdir>/synth/dense.mlmodel"
+    },
+    "synth::padding": {
+      "layer_count": 1,
+      "layer_types": [
+        "general_padding"
+      ],
+      "layers": [
+        {
+          "fields": [
+            "attributes",
+            "pad_b",
+            "pad_fill_mode",
+            "pad_l",
+            "pad_pad_mode",
+            "pad_r",
+            "pad_t",
+            "pad_value",
+            "type"
+          ],
+          "type": "general_padding"
+        }
+      ],
+      "source": "<tmpdir>/synth/pad.mlmodel"
+    },
+    "synth::pool_average": {
+      "layer_count": 1,
+      "layer_types": [
+        "pool"
+      ],
+      "layers": [
+        {
+          "fields": [
+            "attributes",
+            "average_count_exclude_padding",
+            "avg_or_max",
+            "pad_b",
+            "pad_fill_mode",
+            "pad_l",
+            "pad_mode",
+            "pad_r",
+            "pad_t",
+            "pad_value",
+            "size_x",
+            "size_y",
+            "stride_x",
+            "stride_y",
+            "top_shape_style",
+            "type"
+          ],
+          "type": "pool"
+        }
+      ],
+      "source": "<tmpdir>/synth/pool_average.mlmodel"
+    },
+    "synth::pool_max": {
+      "layer_count": 1,
+      "layer_types": [
+        "pool"
+      ],
+      "layers": [
+        {
+          "fields": [
+            "attributes",
+            "average_count_exclude_padding",
+            "avg_or_max",
+            "pad_b",
+            "pad_fill_mode",
+            "pad_l",
+            "pad_mode",
+            "pad_r",
+            "pad_t",
+            "pad_value",
+            "size_x",
+            "size_y",
+            "stride_x",
+            "stride_y",
+            "top_shape_style",
+            "type"
+          ],
+          "type": "pool"
+        }
+      ],
+      "source": "<tmpdir>/synth/pool_max.mlmodel"
+    },
+    "synth::reshape_static": {
+      "layer_count": 1,
+      "layer_types": [
+        "reshape"
+      ],
+      "layers": [
+        {
+          "fields": [
+            "attributes",
+            "dst_h",
+            "dst_k",
+            "dst_n",
+            "dst_nd_rank",
+            "dst_seq",
+            "dst_w",
+            "dynamic_shape",
+            "mode",
+            "type",
+            "version"
+          ],
+          "type": "reshape"
+        }
+      ],
+      "source": "<tmpdir>/synth/rs.mlmodel"
+    },
+    "synth::softmax_nd": {
+      "layer_count": 1,
+      "layer_types": [
+        "softmax_nd"
+      ],
+      "layers": [
+        {
+          "fields": [
+            "attributes",
+            "nd_axis",
+            "type"
+          ],
+          "type": "softmax_nd"
+        }
+      ],
+      "source": "<tmpdir>/synth/sm.mlmodel"
+    },
+    "synth::transpose": {
+      "layer_count": 1,
+      "layer_types": [
+        "transpose"
+      ],
+      "layers": [
+        {
+          "fields": [
+            "attributes",
+            "axis_h",
+            "axis_k",
+            "axis_n",
+            "axis_seq",
+            "axis_w",
+            "type"
+          ],
+          "type": "transpose"
+        }
+      ],
+      "source": "<tmpdir>/synth/tr.mlmodel"
+    },
+    "synth::upsample_nearest": {
+      "layer_count": 1,
+      "layer_types": [
+        "upsample"
+      ],
+      "layers": [
+        {
+          "fields": [
+            "align_corners",
+            "attributes",
+            "fractional_scaling_factor_x",
+            "fractional_scaling_factor_y",
+            "is_legacy_mode",
+            "mode",
+            "scaling_factor_x",
+            "scaling_factor_y",
+            "type",
+            "use_fractional_scale_factors"
+          ],
+          "type": "upsample"
+        }
+      ],
+      "source": "<tmpdir>/synth/up.mlmodel"
+    }
+  },
+  "union_layer_types": [
+    "activation",
+    "batchnorm",
+    "convolution",
+    "elementwise",
+    "general_concat",
+    "general_padding",
+    "inner_product",
+    "pool",
+    "reshape",
+    "softmax_nd",
+    "topk",
+    "transpose",
+    "upsample"
+  ]
+}
