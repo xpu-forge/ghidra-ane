@@ -102,9 +102,9 @@ to bind to — it does NOT represent a real Apple ABI.
 ### 5. No public container format
 
 Apple does not ship ANE programs in any standard object format (no
-EM_CUDA / EM_AMDGPU / EM_INTELGT equivalent). `AneLoader.java` is a
-no-op subclass of `RawBinaryLoader`; users import with the appropriate
-`ANE:LE:64:vN` language manually.
+EM_CUDA / EM_AMDGPU / EM_INTELGT equivalent). The module has no loader;
+users import as raw binary with the appropriate `ANE:LE:64:vN` language
+manually.
 
 ## File Layout
 

@@ -4,7 +4,7 @@
 A Ghidra processor module for disassembling **Apple Neural Engine (ANE)**
 accelerator binaries (ANEv1 through ANEv4).
 
-> **STATUS: SPECULATIVE M1+M2 SCAFFOLD — EVERY OPCODE IS UNVALIDATED.**
+> **STATUS: SPECULATIVE M1–M3 SCAFFOLD — EVERY OPCODE IS UNVALIDATED.**
 > Apple publishes no ANE ISA. No public reference disassembler exists.
 > The SLEIGH constructors in this repo are working hypotheses derived
 > from community reverse-engineering writeups (chiefly Hollemans's
@@ -30,16 +30,16 @@ and `ANEServices` kernel extensions on macOS / iOS.
 
 | Generation | SoCs                          | Variant ID         | Status            |
 |------------|-------------------------------|--------------------|-------------------|
-| ANEv1      | A11 / A12 / A13               | `ANE:LE:64:v1`     | M1+M2 (UNVALIDATED) |
-| ANEv2      | A14, M1                       | `ANE:LE:64:v2`     | M1+M2 (UNVALIDATED) |
-| ANEv3      | A15 / A16, M2                 | `ANE:LE:64:v3`     | M1+M2 (UNVALIDATED) |
-| ANEv4      | A17 / A18, M3 / M4 (16+ core) | `ANE:LE:64:v4`     | M1+M2 (UNVALIDATED) |
+| ANEv1      | A11 / A12 / A13               | `ANE:LE:64:v1`     | M1–M3 (UNVALIDATED) |
+| ANEv2      | A14, M1                       | `ANE:LE:64:v2`     | M1–M3 (UNVALIDATED) |
+| ANEv3      | A15 / A16, M2                 | `ANE:LE:64:v3`     | M1–M3 (UNVALIDATED) |
+| ANEv4      | A17 / A18, M3 / M4 (16+ core) | `ANE:LE:64:v4`     | M1–M3 (UNVALIDATED) |
 
 The "generation" labels above are an informal grouping commonly used by
 RE researchers; Apple itself does not publish a public revision number
 for the ANE.
 
-## What's here (M1 + M2)
+## What's here (M1–M3)
 
 ```
 ghidra-ane/
@@ -49,11 +49,11 @@ ghidra-ane/
 │   ├── ane.cspec               # compiler spec (placeholder ABI)
 │   ├── ane_base.sinc           # registers, tokens, pcodeops
 │   ├── ane_descriptor.sinc     # descriptor scaffolding
-│   ├── ane_conv.sinc           # conv2d, dconv2d
-│   ├── ane_matmul.sinc         # matmul
-│   ├── ane_pool.sinc           # pool_max
-│   ├── ane_activation.sinc     # relu (and stubs for GELU etc.)
-│   ├── ane_elementwise.sinc   # reserved (M3 work)
+│   ├── ane_conv.sinc           # conv2d, dconv2d and the M2 conv forms
+│   ├── ane_matmul.sinc         # matmul and the M3 matmul forms
+│   ├── ane_pool.sinc           # pool_max, pool_avg, pool_global, pool_l2
+│   ├── ane_activation.sinc     # relu, gelu, sigmoid, tanh, …
+│   ├── ane_elementwise.sinc   # elw_* (M3)
 │   ├── ane_dma.sinc           # dma_load, dma_store
 │   ├── ane_flow.sinc          # nop, bundle_start, bundle_end
 │   ├── ane_misc.sinc          # unk_bundle catch-all
@@ -62,8 +62,7 @@ ghidra-ane/
 │   ├── ane_v3.slaspec
 │   └── ane_v4.slaspec
 ├── src/main/java/ane/
-│   ├── AneAnalyzer.java       # post-disassembly analyzer (skeleton)
-│   └── AneLoader.java          # binary loader (placeholder — raw import)
+│   └── AneAnalyzer.java       # post-disassembly analyzer (skeleton)
 ├── scripts/                    # Ghidra Java scripts + Python tools
 │   ├── DumpUnknown.java
 │   ├── AnalyzeAne.java
@@ -76,8 +75,11 @@ ghidra-ane/
 │   ├── opcode_frequency.py
 │   ├── validate_sleigh.sh
 │   ├── ci_test.sh
+│   ├── ane_compile_oracle.py   # level-1 Espresso layer catalog (macOS only)
 │   └── generate_sbom.py
 ├── docs/
+│   ├── ANE_OPS_FROM_FRAMEWORK.md  # op names from ANECompiler.framework
+│   ├── ANE_THREE_LEVEL_CATALOG.md # Espresso / ANECompiler / bytecode levels
 │   ├── ENCODING.md             # speculative encoding (UNVALIDATED)
 │   ├── opcodes.csv             # every row source="UNVALIDATED-..."
 │   ├── REFERENCES.md           # citation graph
@@ -87,14 +89,20 @@ ghidra-ane/
 ├── tests/
 │   ├── conftest.py             # synthetic raw-bundle fixtures
 │   ├── test_sleigh_compile.py  # spec presence + sleigh -a check
-│   └── test_decode_coverage.py # plumbing tests for decode_coverage.py
+│   ├── test_decode_coverage.py # plumbing tests for decode_coverage.py
+│   ├── test_espresso_layer_catalog.py # checks the Espresso layer snapshot
+│   └── corpus/espresso_layers.json    # level-1 layer catalog snapshot
 ├── PLAN.md                     # M1→M5 plan with blocker notes
+├── PROVENANCE.md               # validation status
 └── build.gradle, ghidra.gradle, settings.gradle, extension.properties
 ```
 
 ## M1 + M2 speculative opcode set
 
-Opcodes `0x00..0x0F` are explicitly modeled; `0x10..0xFF` fall through to
+The table below lists the M1 and M2 rows (opcodes `0x00..0x0F`). M3 adds
+20 more in `0x11..0x37` (matmul variants, activations, pools and
+elementwise ops); `docs/opcodes.csv` has all 36 rows. Opcodes not listed
+there fall through to
 the `unk_bundle` catch-all (which still produces disassembly output rather
 than `UNKNOWN`). Every row of `docs/opcodes.csv` carries
 `source="UNVALIDATED-<citation_key>"`. M2 forms are 8 bytes (32-bit bundle
@@ -176,9 +184,9 @@ This produces `dist/ghidra_<version>_ghidra-ane.zip`. Install via
 $GHIDRA_INSTALL_DIR/support/sleigh -a data/languages
 ```
 
-The current M1 specs compile to a valid `.sla` per generation but only
-decode the speculative 10-constructor opcode set explicitly. Everything
-else falls through to `unk_bundle`.
+The specs compile to a valid `.sla` per generation but only decode the
+36 speculative opcodes in `docs/opcodes.csv` explicitly. Everything else
+falls through to `unk_bundle`.
 
 ### Run tests
 

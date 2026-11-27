@@ -14,9 +14,8 @@ SPECULATIVE OUTPUT FOR GROUND TRUTH. See "Information disclosure" below.
 ## Risk Categories
 
 ### Input Processing (Low Risk)
-- **Raw-binary import**: No custom binary parser yet. The placeholder
-  `AneLoader` returns no opinions; users import as raw binary with an
-  explicit `ANE:LE:64:vN` language ID.
+- **Raw-binary import**: No custom binary parser or loader yet; users
+  import as raw binary with an explicit `ANE:LE:64:vN` language ID.
 - **Instruction decoding**: SLEIGH-based decoding is sandboxed within
   Ghidra's framework. Unknown opcodes fall through to `unk_bundle`
   catch-all constructors that emit an opaque `EspressoIntrinsic` pcodeop.

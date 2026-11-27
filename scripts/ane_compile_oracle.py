@@ -295,6 +295,18 @@ def schema_of(layer: dict) -> list[str]:
     return sorted(k for k in layer if k not in skip)
 
 
+def display_source(src: Path, tmp_root: Path) -> str:
+    """Path recorded in the catalog for a model.
+
+    Models synthesised under the run's temporary directory are recorded as
+    ``<tmpdir>/...`` so the committed snapshot holds no host-specific path.
+    """
+    try:
+        return "<tmpdir>/" + src.relative_to(tmp_root).as_posix()
+    except ValueError:
+        return str(src)
+
+
 def build_catalog(models: dict[str, Path], tmp_compile: Path) -> dict:
     """Compile every model and return:
 
@@ -316,7 +328,7 @@ def build_catalog(models: dict[str, Path], tmp_compile: Path) -> dict:
             continue
         layers = parse_espresso_net(net)
         by_op_tag[tag] = {
-            "source": str(src),
+            "source": display_source(src, tmp_compile.parent),
             "layer_count": len(layers),
             "layer_types": sorted({l.get("type", "") for l in layers}),
             "layers": [{"type": l.get("type", ""), "fields": schema_of(l)} for l in layers],
@@ -344,9 +356,11 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--out", default="tests/corpus/espresso_layers.json",
                    help="output JSON path (default: %(default)s)")
     p.add_argument("--no-synthesis", action="store_true",
-                   help="skip single-op synthesis; only catalog system models")
-    p.add_argument("--no-system", action="store_true",
-                   help="skip system .mlmodel scan; only use synthesised ops")
+                   help="skip single-op synthesis (use with --with-system)")
+    p.add_argument("--with-system", action="store_true",
+                   help="also catalog the system-shipped .mlmodel files; off by "
+                        "default so the committed snapshot holds only "
+                        "synthesised models")
     args = p.parse_args(argv)
 
     if shutil.which("xcrun") is None:
@@ -356,7 +370,7 @@ def main(argv: list[str] | None = None) -> int:
     tmp = Path(tempfile.mkdtemp(prefix="ane_oracle_"))
     try:
         models: dict[str, Path] = {}
-        if not args.no_system:
+        if args.with_system:
             for sm in system_models():
                 models[f"system::{sm.stem}"] = sm
         if not args.no_synthesis:
