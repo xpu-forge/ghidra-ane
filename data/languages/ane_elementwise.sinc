@@ -5,7 +5,7 @@
 # disassembler exists for any ANE generation. Opcode values, bit positions,
 # and field widths are speculation derived from Hollemans, tinygrad, and
 # Asahi public RE writeups. Treat numeric values as placeholders pending an
-# Apple-internal validation oracle.
+# authoritative validation oracle.
 #
 # Placeholder opcodes used in this file (M3, added now):
 #   0x30 = elw_add

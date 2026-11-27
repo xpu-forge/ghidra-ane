@@ -26,7 +26,7 @@ Each milestone below carries five fields:
 | **Unblocks**  | What downstream work becomes possible once this milestone is validated |
 
 The bottom of this document lists the **validation oracle gap** — the
-concrete artifacts we would need from Apple-internal references (the
+concrete artifacts we would need from authoritative references (the
 `H11ANE.kext` binary, `AppleNeuralEngine.kext` ANEProgram type-info,
 ANECompiler IR dumps) to elevate this project from "speculative scaffold"
 to "production disassembler".

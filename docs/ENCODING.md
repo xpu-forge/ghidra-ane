@@ -157,7 +157,7 @@ The canonical loop documented in the intelgpu sister project —
 work for ANE because step 2 has no public tool. Validation is blocked
 until one of:
 
-- An Apple-internal disassembler / encoder reference becomes available.
+- An authoritative disassembler / encoder reference becomes available.
 - The tinygrad ANE harness matures into a round-trip "compile → submit →
   observe output → compare" oracle.
 - A community project publishes a byte-exact ANE program corpus with

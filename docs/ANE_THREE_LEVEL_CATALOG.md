@@ -72,7 +72,7 @@ re-runs the driver and asserts no committed type has disappeared.
 ## Level 2 — ANECompiler layer types (oracle: `ANECompiler.framework`)
 
 50 authoritative op names extracted statically from the framework's
-public ABI symbol exports — see `docs/ANE_OPS_FROM_FRAMEWORK.md` for the
+exported symbols (a private system framework) — see `docs/ANE_OPS_FROM_FRAMEWORK.md` for the
 full catalog and reproducible extraction recipe (`xcrun dyld_info
 -exports …`).
 

@@ -5,7 +5,7 @@
 # disassembler exists for any ANE generation. Opcode values, bit positions,
 # and field widths are speculation derived from Hollemans, tinygrad, and
 # Asahi public RE writeups. Treat numeric values as placeholders pending an
-# Apple-internal validation oracle.
+# authoritative validation oracle.
 #
 # Hollemans teardown suggests activations are often fused into the preceding
 # MAC primitive via the conv/matmul descriptor's `act_sel` / `mm_act_sel`

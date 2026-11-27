@@ -160,8 +160,9 @@ notable candidates for new SLEIGH constructors (still speculative on bytes):
 
 ## License / source note
 
-This file contains operation NAMES extracted from a system framework's
-public ABI symbol table on the local machine, for interoperability /
+This file contains operation NAMES extracted from the exported symbol
+table of a private system framework on the local machine, for
+interoperability /
 reverse-engineering documentation. The framework binary itself is not
 redistributed; the extraction recipe is included so any reader on macOS
 can reproduce the catalog from their own Apple-supplied framework.

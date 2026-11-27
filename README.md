@@ -9,7 +9,7 @@ accelerator binaries (ANEv1 through ANEv4).
 > The SLEIGH constructors in this repo are working hypotheses derived
 > from community reverse-engineering writeups (chiefly Hollemans's
 > `neural-engine` and tinygrad's `extra/accel/ane`). Validation is
-> **blocked** until an Apple-internal reference or a tinygrad-style
+> **blocked** until an authoritative reference or a tinygrad-style
 > round-trip RE oracle becomes available. See
 > [`docs/ENCODING.md`](docs/ENCODING.md) and
 > [`docs/REFERENCES.md`](docs/REFERENCES.md) for the full caveats.
