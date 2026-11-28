@@ -13,8 +13,7 @@ disassembly and (eventually) decompilation.
 
 **Project stats (M1):** 10 explicit speculative constructors + 1 catch-all
 across 9 topic .sinc files, 4 architecture variants (v1–v4), 11
-analysis/build scripts, 2 Java core classes (placeholder loader +
-placeholder analyzer), 33 passing tests.
+analysis/build scripts, 1 Java class (placeholder analyzer).
 
 ## Quick Start
 

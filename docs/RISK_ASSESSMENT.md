@@ -42,8 +42,8 @@ SPECULATIVE OUTPUT FOR GROUND TRUTH. See "Information disclosure" below.
    explicitly states no validation oracle exists.
 2. **Catch-all over claim.** Opcodes outside the M1 set fall through to a
    labeled `unk_bundle` constructor rather than being silently named.
-3. **Ghidra JVM sandbox** provides memory safety guarantees for the
-   loader path.
+3. **Ghidra JVM sandbox** provides memory safety guarantees for
+   import and decoding.
 4. **No native code or JNI** in the module.
 
 ## Outstanding risks
